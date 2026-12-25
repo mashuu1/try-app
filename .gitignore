@@ -1,0 +1,8 @@
+ShotVisualizer.xcodeproj/
+Generated/
+build/
+build-device/
+out/
+Payload/
+*.ipa
+.DS_Store
