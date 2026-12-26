@@ -40,6 +40,7 @@ jobs:
             -destination "id=$SIM" -derivedDataPath build -resultBundlePath out/tests.xcresult \
             CODE_SIGNING_ALLOWED=NO | tee out/test-log.txt | grep -E "error:|warning: unre|Test Case|\*\*|failed" || exit 1
       - name: Take screenshots
+        if: ${{ !cancelled() }}
         run: |
           xcrun simctl install "$SIM" build/Build/Products/Debug-iphonesimulator/ShotVisualizer.app
           for look in light dark; do
@@ -51,6 +52,7 @@ jobs:
           done
           xcrun xcresulttool export attachments --path out/tests.xcresult --output-path out/attachments || true
       - name: Build for iPhone
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild build -project ShotVisualizer.xcodeproj -scheme ShotVisualizer -configuration Release \
@@ -71,6 +73,7 @@ jobs:
           path: out
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: ShotVisualizer-iPhone-app-${{ matrix.mac }}
           path: ShotVisualizer.ipa

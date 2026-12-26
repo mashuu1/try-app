@@ -101,7 +101,8 @@ extension Shot {
 
     /// Plain filming directions for the videographer.
     func instructions(shape: FrameShape) -> [String] {
-        func m(_ v: Double) -> String { String(format: "%.1f m", v) }
+        // The tiny addition makes exact halves such as 0.55 always round up.
+        func m(_ v: Double) -> String { String(format: "%.1f m", ((v + 1e-7) * 10).rounded() / 10) }
         let a = camera(at: 0, steady: true), b = camera(at: 1, steady: true), start = person(at: 0)
         var path = 0.0, last = a.position
         for i in 1...40 {
