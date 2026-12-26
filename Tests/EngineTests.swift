@@ -1,4 +1,5 @@
 import AVFoundation
+import simd
 import UIKit
 import XCTest
 @testable import ShotVisualizer
@@ -17,10 +18,25 @@ final class EngineTests: XCTestCase {
         let reads: [Read], changes: [Change], splits: [Split]
     }
 
-    private func reference() throws -> Reference {
-        let url = try XCTUnwrap(Bundle(for: EngineTests.self).url(forResource: "reference", withExtension: "json"))
-        return try JSONDecoder().decode(Reference.self, from: Data(contentsOf: url))
+    /// Descriptions with right and wrong answers from Apple Intelligence, so its real model isn't needed here.
+    struct Understanding: Decodable {
+        struct Expected: Decodable {
+            let from: Int, to: Int, move: String, seconds: Double, angle: String, side: String, action: String, feel: String, people: Int
+            let guesses: [String], leftOut: [String], cannot: String?, understood: [String]
+        }
+        struct Read: Decodable { let text: String, answer: SmartAnswer, shot: Expected }
+        struct Change: Decodable { let text: String, change: String, answer: SmartAnswer, shot: Expected? }
+        struct Scene: Decodable { let text: String, clauses: [String], cuts: Set<Int>, shots: [String] }
+        let reads: [Read], changes: [Change], scenes: [Scene]
     }
+
+    private func load<T: Decodable>(_ type: T.Type, from name: String) throws -> T {
+        let url = try XCTUnwrap(Bundle(for: EngineTests.self).url(forResource: name, withExtension: "json"))
+        return try JSONDecoder().decode(type, from: Data(contentsOf: url))
+    }
+
+    private func reference() throws -> Reference { try load(Reference.self, from: "reference") }
+    private func understanding() throws -> Understanding { try load(Understanding.self, from: "understanding") }
 
     private func compare(_ s: Shot, _ e: Reference.Expected, _ name: String) {
         XCTAssertEqual([s.from.rawValue, s.to.rawValue, s.people], [e.from, e.to, e.people], name)
@@ -38,6 +54,16 @@ final class EngineTests: XCTestCase {
             }
             XCTAssertEqual(p.moving, frame.moving, name)
         }
+    }
+
+    private func compare(_ s: Shot, _ e: Understanding.Expected, _ name: String) {
+        XCTAssertEqual([s.from.rawValue, s.to.rawValue, s.people], [e.from, e.to, e.people], name)
+        XCTAssertEqual([s.move.rawValue, s.angle.rawValue, s.side.rawValue, s.action.rawValue, s.feel.rawValue], [e.move, e.angle, e.side, e.action, e.feel], name)
+        XCTAssertEqual(s.seconds, e.seconds, accuracy: 1e-6, name)
+        XCTAssertEqual(s.guesses, e.guesses, name)
+        XCTAssertEqual(s.leftOut.map(\.rawValue), e.leftOut, name)
+        XCTAssertEqual(s.cannotDraw, e.cannot, name)
+        XCTAssertEqual(s.readByAI, e.understood, name)
     }
 
     func testReadingMatchesPrototype() throws {
@@ -61,13 +87,81 @@ final class EngineTests: XCTestCase {
         XCTAssertTrue(shot.instructions(shape: .horizontal)[1].hasSuffix("over 1 second."))
     }
 
-    func testAIOnlyFillsGaps() {
-        var smart = Reading()
-        smart.move = .pullOut; smart.feel = .handheld; smart.sizes = [4, 4]
-        let (reading, notes) = ShotMaker.fillGaps(in: ShotReader.read("push in, make it feel nervous"), with: smart)
-        XCTAssertEqual(reading.move, .pushIn)
-        XCTAssertEqual(reading.feel, .handheld)
-        XCTAssertEqual(notes, ["close-up", "handheld"])
+    func testSaysWhenWordsAreMissed() {
+        func missed(_ text: String) -> String? { ShotReader.missed(ShotReader.makeShot(text)) }
+        XCTAssertEqual(missed("banana")?.contains("any film words"), true)
+        XCTAssertEqual(missed("she sits")?.contains("camera move or framing"), true)
+        XCTAssertNil(missed("wide shot"))
+        XCTAssertNil(missed("continuous shot from different angles"))
+        var shot = ShotReader.makeShot("banana")
+        XCTAssertTrue(ShotReader.change(&shot, with: "push in"))
+        XCTAssertNil(ShotReader.missed(shot))
+    }
+
+    func testFilmTermsWinAndAIDecidesTheRest() throws {
+        for item in try understanding().reads { compare(ShotMaker.makeShot(item.text, answer: item.answer), item.shot, item.text) }
+    }
+
+    func testAIReadsCorrections() throws {
+        for item in try understanding().changes {
+            let name = "\(item.text) + \(item.change)", shot = ShotMaker.makeShot(item.text, answer: SmartAnswer())
+            let changed = ShotMaker.change(shot, with: item.change, answer: item.answer)
+            XCTAssertEqual(changed == nil, item.shot == nil, name)
+            if let changed, let expected = item.shot { compare(changed, expected, name) }
+        }
+        XCTAssertTrue(ShotMaker.isSimple("A bit slower, 5 seconds"))
+        XCTAssertFalse(ShotMaker.isSimple("Make it feel nervous"))
+    }
+
+    func testScenesAreSplitIntoShots() throws {
+        for item in try understanding().scenes {
+            let clauses = ShotMaker.clauses(of: item.text)
+            XCTAssertEqual(clauses.map { String(item.text[$0]) }, item.clauses, item.text)
+            XCTAssertEqual(ShotMaker.join(clauses, of: item.text, cuts: item.cuts), item.shots, item.text)
+        }
+    }
+
+    func testOrderToShootIsReworded() {
+        XCTAssertEqual(SmartReader.forModel("Shoot him from behind"), "film him from behind")
+        XCTAssertEqual(SmartReader.forModel("A long shot from the roof"), "A long shot from the roof")
+    }
+
+    func testWalkingAwayIsSeenFromBehind() {
+        let shot = ShotReader.makeShot("Full body from behind, she walks away")
+        func distance(_ u: Double) -> Double {
+            let camera = shot.camera(at: u).position, person = shot.person(at: u)
+            return hypot(camera.x - person.x, camera.z - person.z)
+        }
+        XCTAssertGreaterThan(distance(1), distance(0) + 3)
+    }
+
+    /// Follows the middle of the body for the whole shot, in both picture shapes.
+    func testWalkersStayInThePicture() {
+        let moves = CameraMove.allCases.filter { !$0.isTilt }
+        let actions: [PersonAction] = [.walksForward, .walksToward, .walksAway, .runsForward, .runsToward, .runsAway]
+        for shape in FrameShape.allCases {
+            for move in moves {
+                for side in ViewSide.allCases {
+                    for action in actions {
+                        // Someone who walks past a camera that doesn't move leaves the picture.
+                        let passes = move == .still && (side == .left || side == .right) && !action.goesToward
+                        if passes { continue }
+                        var shot = Shot(from: .medium, to: .medium, move: move, side: side, action: action)
+                        shot.tidy()
+                        for step in 0...10 {
+                            let u = Double(step) / 10
+                            let camera = shot.camera(at: u, ratio: shape.ratio), person = shot.person(at: u, ratio: shape.ratio)
+                            let toBody = Vec(person.x, 1.3, person.z) - camera.position
+                            let depth = simd_dot(toBody, camera.forward), across = abs(simd_dot(toBody, camera.right))
+                            let edge = depth * tan(camera.fov / 2) * shape.ratio
+                            let name = "\(shape.rawValue), \(shot.summary) at \(u)"
+                            XCTAssertGreaterThan(depth, 0, name)
+                            XCTAssertLessThanOrEqual(across, edge, name)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @MainActor func testProjectsSurviveRestart() throws {

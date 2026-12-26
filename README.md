@@ -8,7 +8,13 @@ Describe a shot by voice or text and see the camera move with stick figures. Nat
 - **Tests/** compares the Swift engine with the browser prototype's results.
 - **project.yml** is turned into an Xcode project by [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-Requires iOS 17 or later. On iOS 26 or later with Apple Intelligence turned on, the phone's own AI helps with unusual wording. Otherwise the app uses its fixed filming words.
+Requires iOS 17 or later.
+
+## How a description is read
+
+- **Film terms** such as "push in" or "low angle" are certain. The app reads them itself and nothing overrules them (`Engine/FilmTerms.swift`).
+- **Everyday words** are read by Apple Intelligence on the phone (iOS 26 or later, turned on in Settings). It has to quote the words behind every choice, and a choice without real words is ignored. It also counts the people and splits a scene into shots (`Engine/SmartReader.swift`, `Engine/ShotMaker.swift`).
+- **Without Apple Intelligence** the app uses its fixed word list for everything (`Engine/ShotReader.swift`).
 
 ## Build without a Mac
 

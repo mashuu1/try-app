@@ -59,6 +59,8 @@ final class Dictation: ObservableObject {
         self.session = session
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        // Periods show where one shot ends and the next one can start.
+        request.addsPunctuation = true
         request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
         self.request = request
         do {

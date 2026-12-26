@@ -14,9 +14,15 @@ struct Reading {
     var people: Int?
     var seconds: Double?
     var cannotDraw: String?
+    /// How the shot starts and ends, when Apple Intelligence could tell. These replace `sizes`.
+    var start: Framing?
+    var end: Framing?
+    /// False if the words name a pan or a walk, but not to which side or where to.
+    var knowsDirection = true
+    var knowsPath = true
 }
 
-private struct Search {
+struct Search {
     let text: String
     private var whole: NSRange { NSRange(text.startIndex..., in: text) }
     func matches(_ pattern: String) -> [NSTextCheckingResult] {
@@ -36,6 +42,13 @@ private struct Search {
 
 /// Reads filming words with fixed rules. Works on every phone, without AI.
 enum ShotReader {
+    static func plain(_ text: String) -> String { " " + text.lowercased().replacingOccurrences(of: "’", with: "'") + " " }
+
+    static func length(_ amount: String) -> Double {
+        let words = ["one": 1.0, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10]
+        return min(30, max(1, words[amount] ?? Double(amount) ?? 4))
+    }
+
     static func split(_ text: String) -> [String] {
         let pattern = #"(?:[,.;]?\s*(?:and |then )*(?:we )?\bcuts? to\b|\n+|\bnext shot\b:?)"#
         var parts: [String] = [], start = text.startIndex
@@ -49,8 +62,14 @@ enum ShotReader {
             .filter { $0.rangeOfCharacter(from: .letters) != nil }
     }
 
+    /// One shot that shows different angles: the camera has to go around the person. "Continuous" is often misspelled.
+    private static let aroundThem = #"\b(?:(?:different|various|multiple|several|changing|all) (?:camera )?(?:angles|viewpoints|perspectives)|every angle|from (?:all|every|both|different) sides?)\b|\b(?:contin[iuo]+s(?:ly)?|one[- ]take|single[- ]take|oner)\b.*\bdifferent angle\b"#
+    private static let cuts = #"(?<!\b(?:no|without|any) )\b(?:cuts?|cutting|montage)\b"#
+    /// Where the words ask for different angles in one shot. Only counts if they name no other camera move.
+    static func goesAround(_ s: Search) -> Int? { s.has(cuts) ? nil : s.position(aroundThem) }
+
     static func read(_ text: String) -> Reading {
-        let s = Search(text: " " + text.lowercased().replacingOccurrences(of: "’", with: "'") + " ")
+        let s = Search(text: plain(text))
         var r = Reading()
 
         let sizeWords: [(String, Int)] = [
@@ -86,6 +105,7 @@ enum ShotReader {
         for (order, item) in moveWords.enumerated() {
             if let at = s.position(item.0) { hits.append((at, order, item.1)) }
         }
+        if hits.isEmpty, let at = goesAround(s) { hits.append((at, 0, left ? .orbitLeft : .orbitRight)) }
         hits.sort { ($0.at, $0.order) < ($1.at, $1.order) }
         if let first = hits.first {
             r.move = first.move
@@ -124,9 +144,8 @@ enum ShotReader {
         if s.has(#"hand[- ]?held|\bshaky\b"#) { r.feel = .handheld }
         else if s.has(#"\bsmooth|\bgimbal|\bsteady"#) { r.feel = .smooth }
 
-        let words = ["one": 1.0, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10]
         if let amount = s.group(1, of: #"\b(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)[- ]?(?:s|secs?|seconds?)\b"#) {
-            r.seconds = min(30, max(1, words[amount] ?? Double(amount) ?? 4))
+            r.seconds = length(amount)
         }
         else if s.has(#"\bslow(ly)?\b"#) { r.seconds = 6 }
         else if s.has(#"\b(fast|quick|quickly|whip)\b"#) { r.seconds = 2 }
@@ -143,28 +162,47 @@ enum ShotReader {
         }.map(\.element)
     }
 
+    private static let staysStill = "the camera stays still", goesAlong = "the camera moves with the person"
+
+    /// What the camera does if nobody says it: it stays still, or goes along with people who would walk right through the picture.
+    private static func unsaidMove(_ action: PersonAction?, _ side: ViewSide?, _ angle: CameraAngle?) -> CameraMove {
+        let forward = action == .walksForward || action == .runsForward
+        return forward && (side == .left || side == .right || angle == .overhead) ? .follow : .still
+    }
+
+    /// What to tell the editor when the words say neither how the camera moves nor how close it is.
+    static func missed(_ s: Shot) -> String? {
+        guard s.guesses.contains(staysStill) || s.guesses.contains(goesAlong),
+              s.guesses.contains(where: { $0.hasPrefix("it starts as") }) else { return nil }
+        let nothing = s.guesses.count == 4 && s.side == .front && s.action == .stands && s.feel == .smooth && s.people == 1 && s.cannotDraw == nil
+        return nothing ? "I didn’t catch any film words, so this is a standard shot. Try “close-up”, “push in” or “from behind”."
+            : "I didn’t catch a camera move or framing, so I picked them. Try “close-up” or “push in”."
+    }
+
     static func makeShot(_ text: String, reading r: Reading? = nil) -> Shot {
         let r = r ?? read(text)
-        var s = Shot(text: text), guesses: [String] = [], sizes = r.sizes
+        let ends = [r.start, r.end].compactMap { $0?.rawValue }
+        var s = Shot(text: text), guesses: [String] = [], sizes = ends.isEmpty ? r.sizes : ends
         s.leftOut = r.extra
         s.cannotDraw = r.cannotDraw
 
         if let move = r.move { s.move = move }
         else {
             if let first = sizes.first, let last = sizes.last, first != last { s.move = last > first ? .pushIn : .pullOut }
-            guesses.append(s.move == .still ? "the camera stays still" : "the camera moves between the two framings")
+            else { s.move = unsaidMove(r.action, r.side, r.angle) }
+            guesses.append(s.move == .still ? staysStill : s.move == .follow ? goesAlong : "the camera moves between the two framings")
         }
         if sizes.isEmpty {
             sizes = [s.move.goesIn ? 1 : s.move.goesOut ? 4 : 2]
             guesses.append("it starts as a \(Framing.clamped(sizes[0]).label) shot")
         }
         var from = sizes[0], to = sizes[sizes.count - 1]
-        if !s.move.changesSize { to = from }
+        if !ends.isEmpty { (from, to) = framing(from: r.start, to: r.end, move: s.move) }
+        else if !s.move.changesSize { to = from }
         else {
             let inward = s.move.goesIn
-            let startsThere = Search(text: text).has(#"\b(from|starting|start|begin)( \w+)? (an? |the |her |his )?(extreme|very|wide|full|medium|mid|close|face|eyes?)"#)
             if sizes.count == 1 {
-                if r.sizeAt > r.moveAt, r.moveAt >= 0, !startsThere { from = min(5, max(0, to + (inward ? -2 : 2))) }
+                if namesEnd(sizeAt: r.sizeAt, moveAt: r.moveAt, in: text) { from = min(5, max(0, to + (inward ? -2 : 2))) }
                 else { to = min(5, max(0, from + (inward ? 2 : -2))) }
             }
             if from == to { if inward { from = max(0, to - 1) } else { to = max(0, from - 1) } }
@@ -182,10 +220,30 @@ enum ShotReader {
         return s
     }
 
+    /// "Push in to a close-up" names how the shot ends. "Close-up, push in" and "push in from a wide" name how it starts.
+    static func namesEnd(sizeAt: Int, moveAt: Int, in text: String) -> Bool {
+        let startsThere = #"\b(from|starting|start|begin)( \w+)? (an? |the |her |his )?(extreme|very|wide|full|medium|mid|close|face|eyes?)"#
+        return moveAt >= 0 && sizeAt >= moveAt && !Search(text: text).has(startsThere)
+    }
+
+    /// Fills in the end that wasn't stated, and makes sure the view changes the way the camera moves.
+    static func framing(from start: Framing?, to end: Framing?, move: CameraMove) -> (Int, Int) {
+        let known = (start ?? end ?? .fullBody).rawValue
+        guard move.changesSize else { return (known, known) }
+        let step = move.goesIn ? 2 : -2
+        func fit(_ size: Int) -> Int { min(5, max(0, size)) }
+        var from = start?.rawValue ?? fit(known - step), to = end?.rawValue ?? fit(known + step)
+        if (to - from) * step < 0 { swap(&from, &to) }
+        if from == to { from = fit(to - step) }
+        if from == to { to = fit(from + step) }
+        return (from, to)
+    }
+
     /// Applies a correction such as "slower, and from a lower angle". Returns false if nothing changed.
     static func change(_ shot: inout Shot, with text: String, reading: Reading? = nil) -> Bool {
         let r = reading ?? read(text), t = Search(text: text), before = shot
         let relativeTime = t.has("slower|faster|quicker")
+        let unsaid = r.move == nil && (shot.guesses.contains(staysStill) || shot.guesses.contains(goesAlong))
         if let v = r.move { shot.move = v }
         if let v = r.seconds, !relativeTime { shot.seconds = v }
         if let v = r.angle { shot.angle = v }
@@ -197,17 +255,25 @@ enum ShotReader {
             if r.sizes.count > 1 { shot.from = .clamped(first) }
             shot.to = .clamped(r.sizes.count > 1 ? last : first)
         }
+        if let start = r.start, let end = r.end, start != end, r.move == nil, !shot.move.changesSize {
+            shot.move = end.rawValue > start.rawValue ? .pushIn : .pullOut
+        }
+        if let v = r.start { shot.from = v; if !shot.move.changesSize { shot.to = v } }
+        if let v = r.end, shot.move.changesSize || r.start == nil { shot.to = v }
         func round1(_ v: Double) -> Double { min(30, max(1, (v * 10).rounded() / 10)) }
         if t.has(#"\b(slower|longer)\b"#) { shot.seconds = round1(shot.seconds * 1.5) }
         if t.has(#"\b(faster|quicker|shorter)\b"#) { shot.seconds = round1(shot.seconds / 1.5) }
-        if t.has(#"\b(closer|tighter)\b"#), r.move == nil { shot.to = .clamped(shot.to.rawValue + 1) }
-        if t.has(#"\b(wider|further|farther)\b"#) { shot.to = .clamped(shot.to.rawValue - 1) }
+        let named = r.start != nil || r.end != nil
+        if t.has(#"\b(closer|tighter)\b"#), r.move == nil, !named { shot.to = .clamped(shot.to.rawValue + 1) }
+        if t.has(#"\b(wider|further|farther)\b"#), !named { shot.to = .clamped(shot.to.rawValue - 1) }
         let ladder = CameraAngle.ladder, step = ladder.firstIndex(of: shot.angle) ?? 1
         if t.has(#"\blower\b"#) { shot.angle = ladder[max(0, step - 1)] }
         if t.has(#"\bhigher\b"#) { shot.angle = ladder[min(3, step + 1)] }
+        if unsaid, !shot.move.changesSize { shot.move = unsaidMove(shot.action, shot.side, shot.angle) }
         shot.tidy()
         guard shot != before else { return false }
-        shot.guesses = []
+        let assumed = unsaid && shot.move != before.move && !shot.move.changesSize
+        shot.guesses = assumed ? [shot.move == .follow ? goesAlong : staysStill] : []
         shot.edited = true
         return true
     }

@@ -104,7 +104,7 @@ struct ProjectView: View {
                     let current = i == index
                     Button { pause(); choose(shot.id) } label: {
                         VStack(alignment: .leading, spacing: 3) {
-                            SceneCanvas(shot: shot, u: shot.move.changesSize ? 1 : 0.6)
+                            SceneCanvas(shot: shot, u: shot.stillMoment(ratio: project.shape.ratio))
                                 .frame(width: CGFloat(54 * project.shape.ratio), height: 54)
                                 .clipShape(RoundedRectangle(cornerRadius: 4))
                                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(current ? Ink.camera : Color(.separator), lineWidth: current ? 2 : 1))
@@ -145,6 +145,7 @@ struct ProjectView: View {
                 HStack {
                     TextField("Slower, and from a lower angle", text: $correction)
                         .focused($typing).submitLabel(.done).onSubmit { correct(shot) }
+                        .onChange(of: typing) { _, on in if on { SmartReader.prepare() } }
                     MicButton(dictation: dictation)
                     if correcting { ProgressView() }
                     else { Button("Apply") { correct(shot) }.buttonStyle(.borderless).disabled(correction.trimmingCharacters(in: .whitespaces).isEmpty) }
@@ -152,7 +153,7 @@ struct ProjectView: View {
             } header: {
                 Text("Change shot \(index + 1)")
             } footer: {
-                if let notice { Text(notice) }
+                if let text = notice ?? ShotReader.missed(shot) { Text(text) }
             }
             Section {
                 ForEach(shot.instructions(shape: project.shape), id: \.self) { Text($0) }

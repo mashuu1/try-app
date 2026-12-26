@@ -7,6 +7,7 @@ struct DescribeView: View {
     @State private var text = ""
     @State private var beforeSpeech = ""
     @State private var working: Task<Void, Never>?
+    @State private var step = "Make storyboard"
     @State private var notice: String?
     @FocusState private var typing: Bool
 
@@ -21,12 +22,14 @@ struct DescribeView: View {
                         Text(dictation.listening ? "Listening" : "Speak instead").foregroundStyle(.secondary)
                     }
                 } footer: {
-                    Text(notice ?? "Say or type “cut to” to start the next shot.")
+                    Text(notice ?? (SmartReader.isAvailable
+                        ? "Describe one shot or a whole scene in your own words. Apple Intelligence on this iPhone finds the shots, and “cut to” always starts a new one."
+                        : "Say or type “cut to” to start the next shot."))
                 }
                 Section {
                     Button(action: make) {
                         HStack {
-                            Text("Make storyboard")
+                            Text(step)
                             if working != nil { Spacer(); ProgressView() }
                         }
                     }
@@ -42,6 +45,7 @@ struct DescribeView: View {
             if !heard.isEmpty { text = beforeSpeech.isEmpty ? heard : beforeSpeech + " " + heard }
         }
         .onChange(of: dictation.problem) { _, problem in if let problem { notice = problem } }
+        .onAppear { SmartReader.prepare() }
         .onDisappear { working?.cancel(); dictation.finish() }
     }
 
@@ -49,9 +53,10 @@ struct DescribeView: View {
         dictation.finish()
         typing = false
         working = Task {
-            let shots = await ShotMaker.shots(from: text)
+            let shots = await ShotMaker.shots(from: text) { step = $0 }
             guard !Task.isCancelled else { return }
             working = nil
+            step = "Make storyboard"
             if shots.isEmpty { notice = "Describe at least one shot first." }
             else { onDone(shots); dismiss() }
         }

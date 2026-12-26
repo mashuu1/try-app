@@ -20,7 +20,8 @@ struct SceneCanvas: View {
             // Video frames don't clip drawings on their own.
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
-            ScenePainter(context: context, size: size, camera: shot.camera(at: u)).paint(shot, at: u)
+            let ratio = size.height > 0 ? Double(size.width / size.height) : 1
+            ScenePainter(context: context, size: size, camera: shot.camera(at: u, ratio: ratio)).paint(shot, at: u, ratio: ratio)
         }
         .clipped()
         .accessibilityElement()
@@ -74,7 +75,7 @@ private struct ScenePainter {
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: CGFloat(thick), lineCap: .round))
     }
 
-    func paint(_ shot: Shot, at u: Double) {
+    func paint(_ shot: Shot, at u: Double, ratio: Double) {
         var grid = Path()
         func addLine(_ a: Vec, _ b: Vec) {
             guard let (p, q) = clip(a, b) else { return }
@@ -101,11 +102,12 @@ private struct ScenePainter {
         func addPerson(_ pose: PersonPose, _ color: Color, _ action: PersonAction) {
             items.append(SceneItem(depth: view(Vec(pose.x, 1, pose.z)).z) { body(pose, color, action) })
         }
-        let main = shot.person(at: u)
+        let main = shot.person(at: u, ratio: ratio)
         if shot.people == 2, shot.side == .overShoulder {
             addPerson(main, Ink.person, shot.action)
+            // The one whose shoulder we look over stays with the camera, so the other can walk up to them.
             var other = main
-            other.x += 0.1; other.z += 1.6; other.heading = .pi; other.moving = false
+            other.x = camera.base.x + 0.1; other.z = camera.base.z + 1.6; other.heading = .pi; other.moving = false
             addPerson(other, Ink.friend, .stands)
         } else if shot.people == 2 {
             let dx = 0.42 * cos(main.heading), dz = 0.42 * sin(main.heading)
@@ -162,7 +164,8 @@ private struct ScenePainter {
         context.stroke(circle, with: .color(color), lineWidth: CGFloat(limit(0.022 * zoom / head.z, 0.7, height * 0.03)))
 
         let facing = sn * (camera.position.x - p.x) + cs * (camera.position.z - p.z)
-        if facing > 0 {
+        // Exactly from the side, the face shows.
+        if facing > -0.01 {
             for k in [-1.0, 1] {
                 let v = view(at(0.048 * k, 1.67 + lift, 0.12))
                 guard v.z > near else { continue }

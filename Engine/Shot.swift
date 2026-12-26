@@ -30,6 +30,18 @@ enum CameraMove: String, Codable, CaseIterable, Identifiable {
     var isSlide: Bool { self == .slideLeft || self == .slideRight }
     var isOrbit: Bool { self == .orbitLeft || self == .orbitRight }
     var isLeft: Bool { self == .panLeft || self == .slideLeft || self == .orbitLeft }
+    /// The same move to the other side, or the move itself if it has no sides.
+    var mirrored: CameraMove {
+        switch self {
+        case .panLeft: return .panRight
+        case .panRight: return .panLeft
+        case .slideLeft: return .slideRight
+        case .slideRight: return .slideLeft
+        case .orbitLeft: return .orbitRight
+        case .orbitRight: return .orbitLeft
+        default: return self
+        }
+    }
 }
 
 enum CameraAngle: String, Codable, CaseIterable, Identifiable {
@@ -55,7 +67,6 @@ enum PersonAction: String, Codable, CaseIterable, Identifiable {
     var entersFrame: Bool { self == .walksIn || self == .runsIn }
     var goesToward: Bool { self == .walksToward || self == .runsToward }
     var goesAway: Bool { self == .walksAway || self == .runsAway }
-    var goesForward: Bool { self == .walksForward || self == .runsForward }
 }
 
 enum CameraFeel: String, Codable, CaseIterable, Identifiable {
@@ -81,10 +92,16 @@ struct Shot: Codable, Identifiable, Equatable {
     var leftOut: [CameraMove] = []
     /// Something in the description the drawing can't show.
     var cannotDraw: String?
-    /// Details that Apple Intelligence read from unusual wording.
+    /// What Apple Intelligence decided, with the words it went by.
     var readByAI: [String] = []
     /// True once the shot no longer matches the original words.
     var edited = false
+
+    /// One line that tells Apple Intelligence what a change is about.
+    var summary: String {
+        let framing = move.changesSize ? "\(from.label) to \(to.label)" : from.label
+        return [framing, move.rawValue, angle.rawValue, side.rawValue, "person " + action.rawValue].joined(separator: ", ")
+    }
 
     /// Keeps the settings consistent with each other after any change.
     mutating func tidy() {
