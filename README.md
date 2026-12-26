@@ -14,8 +14,8 @@ Requires iOS 17 or later. On iOS 26 or later with Apple Intelligence turned on, 
 
 1. Put this folder in a GitHub repository. Its contents, including `.github`, must be at the top level.
 2. Open the repository's **Actions** tab and wait for "Build iPhone app" to finish.
-3. Open the finished run and download **ShotVisualizer-iPhone-app**. It contains `ShotVisualizer.ipa`, which is not signed yet.
-4. The **test-results** download has screenshots and the full logs.
+3. Open the finished run and download a **ShotVisualizer-iPhone-app** file (either Mac type works). It contains `ShotVisualizer.ipa`, which is not signed yet.
+4. The **test-results** downloads have screenshots and the full logs.
 
 The app must be signed before an iPhone will open it, either by a sideloading tool with a free Apple Account (expires after 7 days) or through TestFlight with the paid Apple Developer Program.
 
