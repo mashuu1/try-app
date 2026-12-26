@@ -58,7 +58,10 @@ struct ProjectView: View {
             }
         }
         .sheet(isPresented: $sending) { SendView(project: project) }
-        .onAppear { if project.shots.isEmpty { describing = true } }
+        .onAppear {
+            if project.shots.isEmpty || Demo.screen == "describe" { describing = true }
+            if Demo.screen == "send" { sending = true }
+        }
         .onDisappear { pause(); dictation.finish() }
         .onChange(of: dictation.text) { _, heard in if !heard.isEmpty { correction = heard } }
         .onChange(of: dictation.problem) { _, problem in if let problem { notice = problem } }
@@ -73,7 +76,7 @@ struct ProjectView: View {
                     .onChange(of: timeline.date) { _, now in tick(now) }
             }
             .aspectRatio(CGFloat(project.shape.ratio), contentMode: .fit)
-            .frame(maxHeight: typing ? 150 : 290)
+            .frame(height: typing ? 150 : project.shape == .vertical ? 290 : nil)
             .frame(maxWidth: .infinity)
             .background(Color(.secondarySystemBackground))
 
@@ -90,6 +93,8 @@ struct ProjectView: View {
             }
             .padding(.horizontal)
         }
+        // Takes the height it needs before the list below, so no gaps appear around the preview.
+        .layoutPriority(1)
     }
 
     private var strip: some View {
@@ -192,7 +197,7 @@ struct ProjectView: View {
             Picker("Person", selection: setting(index, \.action)) { ForEach(PersonAction.allCases) { Text($0.rawValue.sentence).tag($0) } }
             Picker("Camera feel", selection: setting(index, \.feel)) { ForEach(CameraFeel.allCases) { Text($0.rawValue.sentence).tag($0) } }
             Picker("People", selection: setting(index, \.people)) { Text("1").tag(1); Text("2").tag(2) }
-            Stepper("Length: \(project.shots[index].secondsText) seconds", value: setting(index, \.seconds), in: 1...30, step: 0.5)
+            Stepper("Length: \(project.shots[index].lengthText)", value: setting(index, \.seconds), in: 1...30, step: 0.5)
             Picker("Frame", selection: $project.shape) { ForEach(FrameShape.allCases) { Text($0.rawValue.sentence).tag($0) } }
         }
     }

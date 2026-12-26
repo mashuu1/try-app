@@ -7,7 +7,11 @@ struct MapCanvas: View {
     let u: Double
 
     var body: some View {
-        Canvas { context, size in draw(context, size) }
+        Canvas { context, size in
+            context.clip(to: Path(CGRect(origin: .zero, size: size)))
+            draw(context, size)
+        }
+            .clipped()
             .accessibilityElement()
             .accessibilityLabel("Map from above. \(shot.instructions(shape: shape).prefix(2).joined(separator: " "))")
     }

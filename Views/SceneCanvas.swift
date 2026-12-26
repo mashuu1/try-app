@@ -17,9 +17,12 @@ struct SceneCanvas: View {
 
     var body: some View {
         Canvas { context, size in
+            // Video frames don't clip drawings on their own.
+            context.clip(to: Path(CGRect(origin: .zero, size: size)))
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
             ScenePainter(context: context, size: size, camera: shot.camera(at: u)).paint(shot, at: u)
         }
+        .clipped()
         .accessibilityElement()
         .accessibilityLabel("Preview: \(shot.from.label), \(shot.move.rawValue), person \(shot.action.rawValue)")
     }

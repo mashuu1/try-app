@@ -56,6 +56,11 @@ final class EngineTests: XCTestCase {
         for item in try reference().splits { XCTAssertEqual(ShotReader.split(item.text), item.parts) }
     }
 
+    func testOneSecondIsSingular() {
+        let shot = ShotReader.makeShot("push in for 1 second")
+        XCTAssertTrue(shot.instructions(shape: .horizontal)[1].hasSuffix("over 1 second."))
+    }
+
     func testAIOnlyFillsGaps() {
         var smart = Reading()
         smart.move = .pullOut; smart.feel = .handheld; smart.sizes = [4, 4]

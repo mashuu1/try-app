@@ -59,7 +59,7 @@ struct ProjectListView: View {
             }
         }
         .onAppear {
-            guard Demo.isOn else { return }
+            guard Demo.isOn, Demo.screen != "list" else { return }
             DispatchQueue.main.async { path = store.projects.prefix(1).map(\.id) }
         }
     }

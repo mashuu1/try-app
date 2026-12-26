@@ -50,6 +50,13 @@ jobs:
             sleep 6
             xcrun simctl io "$SIM" screenshot out/screen-$look.png
           done
+          xcrun simctl ui "$SIM" appearance light
+          for screen in list describe send; do
+            xcrun simctl terminate "$SIM" app.shotvisualizer.prototype || true
+            xcrun simctl launch "$SIM" app.shotvisualizer.prototype -demo -screen $screen
+            if [ $screen = send ]; then sleep 40; else sleep 5; fi
+            xcrun simctl io "$SIM" screenshot out/screen-$screen.png
+          done
           xcrun xcresulttool export attachments --path out/tests.xcresult --output-path out/attachments || true
       - name: Build for iPhone
         if: ${{ !cancelled() }}

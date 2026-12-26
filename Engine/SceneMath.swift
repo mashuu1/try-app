@@ -112,10 +112,10 @@ extension Shot {
         }
         let target = action.entersFrame ? PersonPose() : start
         let gap = hypot(a.position.x - target.x, a.position.z - target.z)
-        let time = " over \(secondsText) seconds", direction = move.isLeft ? "left" : "right"
+        let time = " over \(lengthText)", direction = move.isLeft ? "left" : "right"
         var lines = ["Start \(m(gap)) from \(action.entersFrame ? "the spot where the person will stop" : "the person"), with the lens \(m(a.position.y)) off the ground."]
         switch move {
-        case .still: lines.append("Keep the camera in place for \(secondsText) seconds.")
+        case .still: lines.append("Keep the camera in place for \(lengthText).")
         case .pushIn: lines.append("Move straight in \(m(path))\(time).")
         case .pullOut: lines.append("Move straight back \(m(path))\(time).")
         case .zoomIn, .zoomOut: lines.append("Stay in place and \(move.rawValue)\(time).")
@@ -146,6 +146,8 @@ extension Shot {
         lines.append("Lens: about \(first) mm\(first == end ? "" : " to \(end) mm") on a full-frame camera.")
         return lines
     }
+
+    var lengthText: String { secondsText + (seconds == 1 ? " second" : " seconds") }
 
     var secondsText: String { seconds == seconds.rounded() ? String(Int(seconds)) : String(format: "%.1f", seconds) }
 
