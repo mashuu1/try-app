@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>D.Raft</title>
+<link rel="icon" href="ICON_URL">
+<!-- Typeface: Allo 1.2.5, Copyright 2026 Josh Puckett (joshpuckett.me) and 2016 The Inter Project Authors. SIL Open Font License 1.1: see design/fonts/OFL.txt -->
+<style>
+/*FONT*/
+/* Black carries the app, off-white is the page, and record red is only ever the camera: play, arrows, camera path, recording. */
+:root{--bg:#f4f4f2;--card:#fff;--ink:#161616;--mute:#63635f;--line:#e2e2de;--fill:#e7e7e3;--key:#161616;--onkey:#fff;--acc:#e8352b;--on:#fff;--glass:rgba(255,255,255,.84);--desk:#d3d3d0}
+.dark{--bg:#161616;--card:#242423;--ink:#f4f4f2;--mute:#a8a8a3;--line:#383836;--fill:#343432;--key:#f4f4f2;--onkey:#161616;--glass:rgba(46,46,44,.88);--desk:#2f2f2d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--desk);color:var(--ink);font:420 17px/1.38 Allo,-apple-system,"Segoe UI",system-ui,sans-serif;font-variation-settings:"ROND" 50;display:grid;place-items:center;overflow:hidden}
+button,input,textarea{font:inherit;font-variation-settings:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+svg{display:block;width:24px;height:24px}
+#phone{position:relative;width:440px;height:956px;background:var(--bg);border-radius:62px;overflow:hidden;box-shadow:0 0 0 11px #111,0 0 0 13px #555}
+#phone.home #bar{--ink:#fff;color:#fff}#phone.home #bar::before{display:none}
+#bar{position:absolute;inset:0 0 auto;height:62px;display:flex;justify-content:space-between;align-items:center;padding:6px 44px 0;font-weight:600;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;z-index:9;pointer-events:none}
+#bar::before{content:"";position:absolute;inset:-2px 0 -8px;z-index:-1;background:linear-gradient(var(--bg) 75%,transparent)}
+#bar i{position:absolute;left:50%;top:14px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000}
+#bar b{width:27px;height:13px;border-radius:4px;background:var(--ink)}
+#screen{position:absolute;inset:0;overflow-y:auto;padding:68px 20px 188px;scrollbar-width:none}
+#screen::-webkit-scrollbar{display:none}
+h1{font-size:38px;line-height:1.08;letter-spacing:-.02em;word-spacing:.07em;margin:0;font-weight:850;font-variation-settings:"ROND" 100;overflow-wrap:anywhere}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:30px 0 11px;font-weight:750;font-variation-settings:"ROND" 100}
+/* The varieties of Allo: heavy and round for names, light for totals, crisp for instructions, slanted for examples. */
+.total{font-size:30px;line-height:1.1;font-weight:250;letter-spacing:-.02em;font-variation-settings:"ROND" 0}
+.total{display:flex;flex-wrap:wrap;gap:0 16px}
+.total b{font-weight:800;font-variation-settings:"ROND" 100}
+.num{font-size:22px;line-height:1;font-weight:850;font-variation-settings:"ROND" 100}
+.list li{font-size:18px;font-variation-settings:"ROND" 0}
+.note,::placeholder{font-family:"Allo Oblique",Allo,sans-serif;font-weight:400}
+.wide,.head>strong{font-variation-settings:"ROND" 100}
+time,.panel .row,.total{font-feature-settings:"tnum"}
+p{margin:0}.mute{color:var(--mute)}.small{font-size:15px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:18px}
+.round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--card);color:var(--ink)}
+.round.solid,.wide{background:var(--key);color:var(--onkey)}
+.round.live{background:var(--acc);color:var(--on)}
+.wide{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:27px;font-weight:600}
+.wide:disabled{background:var(--fill);color:var(--mute);cursor:default}
+canvas{display:block;width:100%;background:#fff}
+.dark canvas{filter:brightness(.94)}
+nav,#new{position:absolute;left:20px;right:20px;display:flex;background:var(--glass);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.14)}
+nav{bottom:26px;margin:0 auto;max-width:348px;z-index:6;gap:4px;padding:6px;border-radius:38px}
+nav button{flex:1;min-width:0;height:58px;border-radius:32px;display:grid;place-items:center;color:var(--mute);transition:background .2s,color .2s}
+nav button svg{width:28px;height:28px}
+nav button[aria-current=page]{background:var(--key);color:var(--onkey)}
+/* New project sits on the navigation bar as its accessory, like the mini player in Apple Music: the same on every page. */
+#new{bottom:104px;z-index:7;align-items:center;gap:8px;height:52px;padding:4px 4px 4px 22px;border-radius:26px;transition:bottom .32s cubic-bezier(.32,.72,0,1)}
+#new input{flex:1;min-width:0;height:44px;border:0;background:none;outline:0;font-size:18px;font-weight:650;font-variation-settings:"ROND" 100}
+#new button{width:44px;height:44px}
+#new:focus-within{box-shadow:0 0 0 2px var(--ink),0 8px 28px rgba(0,0,0,.14)}
+/* A pretend iPhone keyboard, so the design shows where the field goes while someone types. A real phone brings its own. */
+#keys{position:absolute;left:0;right:0;bottom:0;z-index:7;height:304px;padding:10px 5px 0;border-radius:24px 24px 0 0;background:#d2d2cf;color:#161616;font:400 23px/46px -apple-system,"Segoe UI",system-ui,sans-serif;text-align:center;user-select:none;-webkit-user-select:none;transform:translateY(100%);visibility:hidden;transition:transform .32s cubic-bezier(.32,.72,0,1),visibility 0s .32s}
+#keys div{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+#keys b{flex:none;width:37.6px;height:46px;border-radius:8px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.3);font-weight:400;cursor:pointer;display:grid;place-items:center}
+#keys .fn{width:50px;margin:0 5px;background:#b3b3b0;font-size:16px}#keys .fn.on,#keys b:active{background:#8f8f8c}
+#keys .space{flex:1;margin:0}#keys .side{width:92px;margin:0}
+.dark #keys{background:#2b2b2a;color:#fff}.dark #keys b{background:#6a6a68}.dark #keys .fn{background:#474745}.dark #keys .fn.on,.dark #keys b:active{background:#8c8c89}
+@media(pointer:fine){#new:focus-within{bottom:312px}#new:focus-within~#keys{transform:none;visibility:visible;transition-delay:0s}}
+.project,.panel{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.project{display:block;width:100%;background:var(--card);border-radius:22px;overflow:hidden;margin-bottom:16px}
+.project .film{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:2px;background:var(--card);height:176px}
+.project .film>:first-child{grid-row:1/3}
+.project .film.n1{grid-template-columns:1fr}.project .film.n2>:last-child{grid-row:1/3}
+.project .film canvas,.project .film span{height:100%;width:100%;object-fit:cover;background-color:#fff;min-height:0}
+.project .film span{background:var(--fill)}
+.project .text{padding:14px 18px 16px}
+.project strong{font-size:21px;font-weight:750;letter-spacing:-.01em;font-variation-settings:"ROND" 100}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}
+.board.tall{grid-template-columns:1fr 1fr 1fr}
+.panel canvas{border-radius:4px;box-shadow:0 0 0 2px var(--ink)}
+.panel .row{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:9px}
+.panel p{font-size:14px;line-height:1.3;color:var(--mute)}
+.panel{align-self:start;width:100%}
+button.panel p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin-top:1px}
+.words{margin:14px 0 0}.words q{display:block;quotes:none;font-family:"Allo Oblique",Allo,sans-serif;font-weight:400;font-size:20px;line-height:1.32;overflow-wrap:anywhere}.words p{margin:6px 0 0;overflow-wrap:anywhere}
+.more span{display:grid;place-items:center;border-radius:4px;background:var(--fill)}.more span svg{width:30px;height:30px}.more strong{display:block;margin-top:9px;font-size:16px;font-weight:600}
+.example{display:inline-block;vertical-align:2px;margin-left:9px;padding:3px 10px;border-radius:12px;background:var(--fill);color:var(--mute);font-size:14px;font-weight:600}
+.bar{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.preview{margin:0 -20px;background:#fff;display:flex;justify-content:center}
+.preview.tall canvas{width:236px}
+.preview.tall{background:var(--fill)}
+.play{display:flex;align-items:center;gap:14px;margin:16px 0 6px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:48px}
+time{font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.field{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:28px;padding:4px 4px 4px 20px;margin-top:14px}
+.field input{flex:1;min-width:0;border:0;background:none;outline:0;height:48px}
+.field:focus-within,textarea:focus{box-shadow:0 0 0 2px var(--ink);outline:0}
+.list{background:var(--card);border-radius:22px;padding:0 18px;margin:0;list-style:none}
+.list>*{padding:14px 0;border-top:1px solid var(--line)}
+.list>:first-child{border:0}
+.note{font-size:14px;color:var(--mute);margin:10px 18px 0}
+textarea{display:block;width:100%;border:0;border-radius:22px;background:var(--card);padding:18px;min-height:148px;resize:none;font-size:19px;line-height:1.4}
+::placeholder{color:var(--mute);opacity:1}
+#toast{font-weight:500}
+.map{border-radius:22px;overflow:hidden}.map canvas{height:220px}
+/* Settings: one row for each setting, with the choice in use on the right. Longer lists open in a menu, as in iPhone Settings. */
+.label{font-size:15px;line-height:1.3;font-weight:500;letter-spacing:0;font-variation-settings:"ROND" 50;color:var(--mute);margin:30px 20px 9px}
+.group{background:var(--card);border-radius:28px;overflow:hidden}
+.head+.group{margin-top:8px}.group+.group,.about+.group{margin-top:30px}
+.opt{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:60px;padding:0 20px;font-size:18px;font-weight:560;cursor:pointer}
+.opt+.opt::before{content:"";position:absolute;left:60px;right:20px;top:0;border-top:1px solid var(--line)}
+.opt>*{flex:none}.opt>span{flex:1;min-width:0;padding:7px 0}
+.opt>em{font-style:normal;font-weight:420;color:var(--mute);margin-right:-10px}
+.opt>em:last-child{margin-right:0}
+.opt>em+svg,.opt>span+svg{width:18px;height:18px;margin-right:-4px;color:var(--mute)}
+.opt:active{background:var(--fill)}.opt.still{cursor:auto}.opt.still:active{background:none}
+button.opt:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;border-radius:28px}
+.opt input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;outline:0}
+.opt:has(>input:focus){box-shadow:inset 0 0 0 2px var(--ink);border-radius:28px}
+#veil{position:absolute;inset:0;z-index:8}
+.menu{position:absolute;right:20px;z-index:9;min-width:236px;padding:8px;border-radius:28px;background:var(--card);box-shadow:0 0 0 .5px var(--line),0 14px 44px rgba(0,0,0,.24);transform-origin:calc(100% - 30px) 0;animation:drop .2s cubic-bezier(.2,.9,.3,1.1)}
+.dark .menu{background:#333331}.dark .menu button:hover,.dark .menu button:focus{background:#444442}
+.menu.up{transform-origin:calc(100% - 30px) 100%}
+.menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:0 14px;border-radius:20px;font-size:18px;font-weight:560}
+.menu button span{flex:1}.menu button svg:last-child{visibility:hidden;width:20px;height:20px}.menu [aria-checked=true] svg:last-child{visibility:visible}
+.menu button:hover,.menu button:focus{background:var(--fill)}
+@keyframes drop{from{opacity:0;transform:scale(.7)}}
+/* Nobody starts a project in Settings, so the field steps aside there (in SwiftUI: the accessory is off for this tab). */
+#new{transition:bottom .32s cubic-bezier(.32,.72,0,1),opacity .2s,transform .2s,visibility 0s}
+.plain #new{opacity:0;transform:translateY(24px);visibility:hidden;transition-delay:0s,0s,0s,.2s}
+.plain #screen{padding-bottom:116px}.plain #toast{bottom:112px}
+.switch{width:64px;height:32px;border-radius:16px;background:var(--fill);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:38px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch[aria-checked=true]{background:var(--acc)}.switch[aria-checked=true]::after{transform:translateX(20px);background:var(--on)}
+#toast{position:absolute;left:24px;right:24px;bottom:172px;z-index:10;background:var(--ink);color:var(--bg);border-radius:22px;padding:14px 18px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.head h1,.head i{flex:1;min-width:0}.name{margin:0 0 18px}.head strong{flex:1;text-align:center;white-space:nowrap;padding-left:min(60px,100vw - 325px)}.empty{text-align:center;padding:90px 20px}.empty h2{font-size:32px;margin:0 0 8px}.empty svg{width:64px;height:64px;margin:0 auto 18px}.empty .wide{margin-top:24px}
+/* Deleting always asks first, in an iPhone alert. Only Cancel or Delete closes it. */
+#sure{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:36px;background:rgba(0,0,0,.42);animation:appear .18s ease-out}#sure[hidden]{display:none}
+#sure>div{width:100%;max-width:330px;padding:24px 18px 18px;border-radius:34px;background:var(--card);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#sure h2{margin:0 6px 6px;overflow-wrap:anywhere}#sure p{margin:0 6px 20px}
+#sure span{display:flex;gap:10px}#sure .wide{flex:1;min-height:50px}#sure .wide:first-child{background:var(--fill);color:var(--ink)}#sure .wide:last-child{background:#cc271d;color:#fff}
+/* ---------- name and logo ---------- */
+.brand{margin:0 0 10px;line-height:0}.brand svg{display:block;width:73.1px;height:23.4px;margin-left:-.7px}
+.about{margin:28px 0 0;text-align:center}.about .brand{margin-bottom:6px}.about .brand svg{width:76.9px;height:24.6px;margin:0 auto}
+/* The iPhone's own Home Screen: here only to show the app icon where people will see it. The gray shapes stand for other apps. */
+#home{position:absolute;inset:0;z-index:8;padding:98px 30px 0;background:linear-gradient(165deg,#83837d,#3d3d3a 58%,#262625);color:#fff;font:400 13px/1.25 -apple-system,"Segoe UI",system-ui,sans-serif;text-align:center;transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .28s .06s}
+#phone.home{background:#3d3d3a;transition:background 0s .42s} /* no light rim around the dark Home Screen */
+#home.open{transform:scale(6);opacity:0}#home[hidden]{display:none}
+.apps{display:grid;grid-template-columns:repeat(4,68px);grid-auto-rows:92px;justify-content:space-between;row-gap:12px}
+.apps i,.apps b,.dock i{display:block;width:68px;height:68px;border-radius:16px;background:rgba(255,255,255,.13)}
+.apps b{grid-area:1/1/3/3;width:auto;height:172px;border-radius:26px}
+#app{align-self:start;color:#fff;text-align:center}#app svg{width:68px;height:68px;border-radius:16px;margin-bottom:6px}#app:focus-visible{outline-color:#fff;border-radius:18px}
+#home p{margin-top:30px;font-size:15px;color:rgba(255,255,255,.86);transition:opacity .2s}#home.open p{opacity:0;transition-duration:.06s}
+.dock{position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;padding:16px;border-radius:46px;background:rgba(255,255,255,.12)}
+.dock i{border-radius:16px}
+#homebar{position:absolute;left:50%;bottom:0;z-index:11;width:190px;height:24px;margin-left:-95px}#homebar::after{content:"";position:absolute;left:22px;right:22px;bottom:8px;height:5px;border-radius:3px;background:var(--ink)}
+#homebar:focus-visible{outline-offset:-3px}#phone.home #homebar{display:none}
+/* ---------- splash ---------- */
+.splash{position:absolute;inset:0;width:100%;overflow:hidden;background:var(--bg)}
+.splash:focus-visible{outline:0}.splash:focus-visible .go{outline:3px solid var(--ink)}
+.sea{position:absolute;inset:0;width:100%;height:100%;color:var(--ink);fill:currentColor}
+.sea .line{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.go{position:absolute;left:0;right:0;bottom:54px;width:max-content;margin:0 auto;padding:8px 20px 8px 14px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:600;opacity:0}
+.go svg{width:35px;height:35px;margin-top:-5px;overflow:visible}
+.go.on path{animation:press 1.9s ease-in-out infinite}.go.on path:last-child{transform-origin:10px 7.9px;animation-name:ripple}
+@keyframes press{0%,38%,100%{transform:none}20%{transform:translateY(1.3px)}}
+@keyframes ripple{0%,14%{opacity:0;transform:scale(.55)}32%{opacity:1;transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.18)}}
+/* The welcome page comes into focus from top to bottom, like the opening. Its colors are those of every other page. */
+#intro.hello>*{animation:focus .7s cubic-bezier(.22,.8,.36,1) backwards}
+#intro.hello>:nth-child(2){animation-delay:.09s}#intro.hello>:nth-child(3){animation-delay:.18s}#intro.hello>:nth-child(4){animation-delay:.25s}#intro.hello>:nth-child(5){animation-delay:.32s}#intro.hello>:nth-child(6){animation-delay:.39s}#intro.hello>:nth-child(7){animation-delay:.46s}
+@keyframes focus{from{opacity:0;filter:blur(9px);transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){#intro.hello>*{animation:appear .3s ease-out backwards!important}}
+@keyframes appear{from{opacity:0}}
+/* ---------- quick add ---------- */
+/* The Action button on the edge of the iPhone runs "Add Shot" without opening the app. The Dynamic Island listens (in SwiftUI: a Live Activity,
+   at most 408 by 160), then a card shows the drawing (a result snippet: its own content at most 400 high, and the iPhone adds Done). */
+#phone,#edge{grid-area:1/1}
+#edge{position:relative;width:440px;height:956px;pointer-events:none}
+#edge i{position:absolute;width:9px;border-radius:3px;background:#555}
+#action{position:absolute;left:-60px;top:152px;width:52px;height:76px;pointer-events:auto}
+#action::after{content:"";position:absolute;right:-8px;top:17px;width:17px;height:42px;border-radius:5px;background:var(--ink);transition:transform .12s,background .15s}
+#action:hover::after{transform:translateX(-2px)}#action:active::after,#action.down::after{transform:translateX(5px)}
+#edge p{transform-origin:100% 0;position:absolute;right:calc(100% + 34px);top:158px;width:168px;text-align:right;font-size:15px;color:var(--mute)}#edge p b{display:block;font-size:18px;font-weight:700;color:var(--ink);margin-bottom:4px}
+#edge.tight p{display:none}
+#island{position:absolute;z-index:12;left:50%;top:14px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.12);color:#fff;overflow:hidden;visibility:hidden;transition:width .42s cubic-bezier(.3,1.25,.5,1),height .42s cubic-bezier(.3,1.25,.5,1),margin .42s cubic-bezier(.3,1.25,.5,1),top .42s,border-radius .42s,visibility 0s .42s}
+#island.on{top:11px;width:408px;height:148px;margin-left:-204px;border-radius:44px;visibility:visible;transition-delay:0s}
+#island>*{opacity:0;filter:blur(8px);transition:opacity .16s,filter .16s}#island.on>*{opacity:1;filter:none;transition:opacity .3s .14s,filter .3s .14s}
+#island .mark{position:absolute;left:24px;top:12px}#island .mark svg{width:30px;height:30px;border-radius:8px}
+#island .hum{position:absolute;right:24px;top:12px;height:30px;display:flex;align-items:center;gap:4px}
+#island .hum b{width:4px;height:26px;border-radius:2px;background:var(--acc);transform:scaleY(.2)}
+#island.on .hum b{animation:hum .7s ease-in-out infinite alternate}#island .hum b:nth-child(2){animation-delay:-.45s}#island .hum b:nth-child(3){animation-delay:-.2s}#island .hum b:nth-child(4){animation-delay:-.6s}#island .hum b:nth-child(5){animation-delay:-.33s}
+@keyframes hum{to{transform:none}}
+#island .hears{position:absolute;left:24px;right:20px;bottom:18px;height:62px;display:flex;align-items:center;gap:14px}
+#island p{flex:1;font-family:"Allo Oblique",Allo,sans-serif;font-weight:400;font-size:21px;line-height:1.25;max-height:54px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}#island p.wait{color:#a8a8a3}
+#island input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#island .round:focus-visible{outline-color:#fff}
+#card{position:absolute;z-index:12;left:16px;right:16px;top:60px;padding:16px;border-radius:44px;outline:0;background:color-mix(in srgb,var(--card) 94%,transparent);color:var(--ink);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);box-shadow:0 0 0 .5px var(--line),0 18px 50px rgba(0,0,0,.28);transform-origin:50% -20px;transition:opacity .3s,filter .3s,transform .42s cubic-bezier(.3,1.2,.5,1),visibility 0s .42s;opacity:0;filter:blur(10px);transform:translateY(-34px) scale(.86);visibility:hidden}
+#card.on{opacity:1;filter:none;transform:none;visibility:visible;transition-delay:0s}
+#card .see{position:relative;display:block;width:100%;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px var(--line)}
+#card .see canvas{position:absolute;inset:0;width:100%;height:100%}
+#card .said2{display:flex;align-items:center;gap:12px;padding:13px 4px 13px 6px}#card .said2>span{flex:1;min-width:0}
+#card q{display:block;quotes:none;font-family:"Allo Oblique",Allo,sans-serif;font-weight:400;font-size:18px;line-height:1.28;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#card .kept{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:15px;color:var(--mute)}#card .kept svg{width:17px;height:17px;flex:none}
+#card .undo{flex:none;min-height:44px;padding:0 18px;border-radius:22px;background:color-mix(in srgb,var(--ink) 10%,transparent);font-weight:600}
+#card .note{margin:6px 0 0}
+#card.tall .hold{display:flex;align-items:center;gap:16px;margin-bottom:16px}#card.tall .see{flex:none;width:174px}#card.tall .said2{flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:16px;padding:0}#card.tall .said2>span{flex:none;width:100%}#card.tall q{-webkit-line-clamp:6}
+@media(prefers-reduced-motion:reduce){#island,#card,#island>*{transition-duration:.01s!important}#island.on .hum b{animation:none;transform:scaleY(.6)}}
+@media(max-width:500px) and (pointer:coarse){#edge,.edgeonly{display:none}}
+/* ---------- first run ---------- */
+#intro{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--bg);padding:68px 20px 34px;overflow:hidden}
+#intro[hidden]{display:none}
+#intro h1,.lead{outline:0;text-wrap:balance}
+#intro .body{flex:1;min-height:0;overflow-y:auto;margin:0 -20px;padding:4px 20px 16px;scrollbar-width:none;animation:next .28s ease-out;display:flex;flex-direction:column}
+#intro .body>*{flex:none}
+#intro .body::-webkit-scrollbar{display:none}
+#intro.back .body{animation-name:prev}
+@keyframes next{from{opacity:0;transform:translateX(28px)}}
+@keyframes prev{from{opacity:0;transform:translateX(-28px)}}
+.lead{margin:10px 0 22px}
+.foot{padding-top:12px}
+.skip{min-width:48px;min-height:48px;text-align:right;font-weight:600}
+.progress{display:flex;gap:6px}
+.progress i{width:25px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 2px var(--line);background:var(--card)}
+.progress .done{background:var(--ink);box-shadow:none}.progress .now{background:var(--acc);box-shadow:none}
+.hero{position:relative;flex:1;min-height:200px;margin:4px 2px 0;border-radius:4px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.hero canvas,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.said{min-height:56px;margin:18px 0 26px;padding-left:22px}
+.said p{flex:1;font-family:"Allo Oblique",Allo,sans-serif;font-weight:400;font-size:19px;line-height:1.25}
+.hello .lead{margin-bottom:24px}.hello .note{text-align:center;margin:12px 0 0}
+.stage{position:relative;aspect-ratio:16/9;margin:2px 2px 24px;border-radius:4px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.stage.fill{flex:1 1 0!important;min-height:150px;aspect-ratio:auto;container-type:size}
+.bubble{position:absolute;right:calc(50% + 46px);top:12%;max-width:calc(50% - 60px);padding:8px 15px;border-radius:20px;background:#161616;color:#fff;font-size:21px;line-height:1.2;font-weight:750;font-variation-settings:"ROND" 100;overflow-wrap:anywhere}
+.bubble::after{content:"";position:absolute;left:calc(100% - 3px);top:14px;border:7px solid transparent;border-left:12px solid #161616;border-right:0}
+@container (min-height:400px){.bubble{right:auto;left:20px;top:16px;max-width:270px;font-size:24px;padding:9px 18px;border-radius:24px}.bubble::after{left:auto;right:24px;top:calc(100% - 3px);border:8px solid transparent;border-top:13px solid #161616;border-bottom:0}}
+.field.big{padding:0 22px;border-radius:34px;margin-top:16px}
+.field.big input{height:66px;font-size:24px;font-weight:750;font-variation-settings:"ROND" 100}
+.choices{flex:1 1 0!important;min-height:min-content;max-height:450px;display:flex;flex-direction:column;gap:12px}
+.choice{display:flex;align-items:center;gap:18px;width:100%;flex:1;min-height:92px;padding:18px;border-radius:28px;background:var(--card);transition:box-shadow .15s}
+.choice[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.choice>span:last-child{min-width:0}
+.choice strong{display:block;margin-bottom:3px;font-size:24px;line-height:1.25;font-weight:750;letter-spacing:-.01em;font-variation-settings:"ROND" 100}
+.choice .ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--key);color:var(--onkey)}
+.choice .ic svg{width:38px;height:38px}
+.choices.free .choice{flex:none}
+.choice .small{display:block;text-wrap:balance}
+.art{flex:none;width:52%;display:grid;place-items:center}
+.art canvas{border-radius:4px;box-shadow:0 0 0 2px var(--ink)}
+/* A real phone shows the app full screen; a narrow window on a computer still shows the whole phone. */
+@media(max-width:500px) and (pointer:coarse){#intro{padding-top:20px}body{display:block}#phone{width:100%;height:100dvh;border-radius:0;box-shadow:none;zoom:1!important}#bar{display:none}#screen{padding-top:20px}#home{padding-top:44px}}
+@media(max-width:500px) and (pointer:coarse){#intro{padding-bottom:20px}#homebar{display:none}} /* a real phone has its own bar */
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="edge"><i style="left:-19px;top:262px;height:66px"></i><i style="left:-19px;top:344px;height:66px"></i><i style="right:-19px;top:286px;height:106px"></i><button id="action" aria-label="Press the Action button to add a shot"></button><p><b>Action button</b>Press it for a quick shot. This design plays an example voice. To use your own words, type them and press Enter.</p></div>
+<div id="phone">
+ <div id="bar" aria-hidden="true"><span>9:41</span><i></i><b></b></div>
+ <div id="screen"></div>
+ <div id="toast" role="status"></div>
+ <form id="new" aria-label="New project"><input maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Name your new project" aria-label="Name your new project"><button type="button" class="round solid" aria-label="Create project"></button></form>
+ <nav aria-label="Main"></nav>
+ <div id="keys" aria-hidden="true"></div>
+ <div id="sure" role="alertdialog" aria-modal="true" aria-labelledby="sureT" aria-describedby="sureP" hidden></div>
+ <section id="intro" aria-label="Introduction" hidden></section>
+ <button id="homebar" aria-label="Go to the Home Screen"></button>
+ <section id="home" aria-label="iPhone Home Screen"></section>
+ <section id="island" aria-label="D.Raft is listening"><span class="mark"></span><span class="hum" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><div class="hears"><p role="status"></p><button class="round live" aria-label="Stop listening"></button></div><input aria-label="Describe the shot" autocomplete="off" tabindex="-1"></section>
+ <section id="card" aria-label="Shot saved" tabindex="-1"></section>
+</div>
+<script>
+/*ICONS*/
+/*LOGO*/
+/*WORDMARK*/
+const BRAND=`<p class="brand">${WORDMARK}</p>`; // Only the name, drawn afloat. The raft itself is for the app icon and the opening animation.
+const $=id=>document.getElementById(id),P=Math.PI;
+/* ---------- look ---------- */
+const RED='#e8352b'; // Record red marks the camera, everywhere and for everyone. The same as --acc above.
+const FRESH={look:'auto',arrows:true,shape:'1.7778',name:'',role:'',done:false};let S={...FRESH};
+try{const old=JSON.parse(localStorage.getItem('design')||'{}');for(const k in FRESH)if(k in old)S[k]=old[k]}catch{} // a main color saved earlier is left behind
+const keep=()=>{try{localStorage.setItem('design',JSON.stringify(S))}catch{}};
+const night=matchMedia('(prefers-color-scheme:dark)');
+function paintLook(){const d=S.look==='dark'||S.look==='auto'&&night.matches;document.body.classList.toggle('dark',d)}
+/* ---------- tested shot engine ---------- */
+const asp=()=>+(project()?.shape||S.shape);
+/*ENGINE*/
+/* ---------- storyboard panels ---------- */
+/* The moment a panel shows: people are in the picture, and the framing is the one in the words. */
+function moment(s,ratio=asp()){
+ const m=s.move,w=walk(s,ratio);
+ if(w?.enters&&!/pan|slide|pull|zoom out|tilt|follow/.test(m))return w.until*Math.max(.3,1+.45*w.edge/w.from);
+ if(/push|zoom in/.test(m))return 0;if(/pull|zoom out|tilt/.test(m))return 1;
+ if(w&&!w.enters&&!w.along)return w.from===0?0:w.to===0?1:.5;
+ return/pan/.test(m)?1:m==='static'?.6:.5}
+function arrow(x,pts,w){ // Solid storyboard arrow along a path, outlined in white so it reads over the drawing.
+ const e=pts.at(-1),q=pts.at(-2),t=Math.atan2(e[1]-q[1],e[0]-q[0]),h=w*2.5;
+ const go=(col,grow)=>{x.strokeStyle=x.fillStyle=col;x.lineWidth=w+grow;x.lineCap='butt';x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.stroke();
+  x.beginPath();x.moveTo(e[0]+h*Math.cos(t),e[1]+h*Math.sin(t));x.lineTo(e[0]-h*.75*Math.sin(t),e[1]+h*.75*Math.cos(t));x.lineTo(e[0]+h*.75*Math.sin(t),e[1]-h*.75*Math.cos(t));x.closePath();if(grow){x.lineWidth=grow;x.stroke()}x.fill()};
+ go('#fff',w*.9);go(RED,0)}
+function marks(x,W,H,s,u=moment(s,W/H)){
+ const m=s.move,w=H*.032,left=/left/.test(m);if(m==='static')return;
+ const ratio=W/H,c=camera(s,u,ratio),w0=walk(s,ratio),walks=w0&&!w0.enters,K=H/2/Math.tan(c.fov/2);
+ const spot=p=>{const q=p.map((v,i)=>v-c.pos[i]),d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],z=d(q,c.f);return[W/2+d(q,c.rt)/z*K,H/2-d(q,c.up)/z*K]};
+ if(changesSize(m)){ // The inner frame is the real closer framing, as on a hand-drawn storyboard.
+  const inward=/in$/.test(m),near=camera({...s,style:'smooth'},inward?1:0,ratio),dn=DIST[inward?s.to:s.from],df=DIST[inward?s.from:s.to];
+  // With someone who walks, it surrounds them where they are now.
+  const p=person(s,u,ratio),far=walks?[p.x,AIM[inward?s.to:s.from],p.z]:near.f.map((v,i)=>near.pos[i]+v*dn),o=spot(far),z=far.reduce((a,v,i)=>a+(v-c.pos[i])*c.f[i],0);
+  const k=Math.max(.13,walks?HALF*dn/Math.tan(c.fov/2)/z:dn/df),w2=W*k/2,h2=H*k/2;
+  x.lineWidth=H*.02;x.strokeStyle='#fff';x.strokeRect(o[0]-w2,o[1]-h2,w2*2,h2*2);x.lineWidth=H*.011;x.strokeStyle=RED;x.strokeRect(o[0]-w2,o[1]-h2,w2*2,h2*2);
+  for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const A=[W/2+a*W*.44,H/2+b*H*.42],B=[o[0]+a*w2,o[1]+b*h2],L=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+   inward?arrow(x,[A,L(A,B,.55)],w*.7):arrow(x,[L(B,A,.3),L(B,A,.8)],w*.7)}
+ }else if(/orbit/.test(m)){const g=spot([c.base[0],.02,c.base[1]]),r=Math.min(W*.3,H*.42),pts=[];for(let i=0;i<=24;i++){const t=P*(.9-.8*i/24);pts.push([g[0]+r*Math.cos(t),Math.min(g[1],H*.84)+r*.2*Math.sin(t)])}arrow(x,left?pts.reverse():pts,w)}
+ else if(/pan|slide/.test(m)){const y=H*.88,a=W*.3,b=W*.68;arrow(x,left?[[b,y],[a,y]]:[[a,y],[b,y]],w)}
+ else if(m==='follow'){ // Beside the person: sideways, going away, or coming closer.
+  const p=person(s,u,ratio),dir=[Math.sin(p.h),0,Math.cos(p.h)],r=dir[0]*c.rt[0]+dir[2]*c.rt[2],away=dir[0]*c.f[0]+dir[2]*c.f[2]>0;
+  if(Math.abs(r)>.75){const y=H*.88,l=W*.3,q=W*.68;arrow(x,r<0?[[q,y],[l,y]]:[[l,y],[q,y]],w)}
+  else{const n=[W*.88,H*.9],f=[W*.76,H*.6];arrow(x,away?[n,f]:[f,n],w*1.15)}}
+ else{const X=W*.88,down=/down|lower/.test(m);arrow(x,down?[[X,H*.24],[X,H*.68]]:[[X,H*.76],[X,H*.32]],w)}}
+function panel(s,h=300,ratio=asp()){const cv=document.createElement('canvas');cv.height=h;cv.width=Math.round(h*ratio);const x=cv.getContext('2d');draw(x,cv.width,h,s,moment(s,ratio));if(S.arrows)marks(x,cv.width,h,s);
+ cv.setAttribute('role','img');cv.setAttribute('aria-label',`${SIZES[s.from]}, ${s.move}, person ${s.action}`);return cv}
+/* ---------- content ---------- */
+const split=t=>t.split(/(?:[,.;]?\s*(?:and |then )*(?:we )?\bcuts? to\b|\n+|\bnext shot\b:?)/i).map(t=>t.trim()).filter(t=>/[a-z]/i.test(t));
+const start=(name,text,shape='1.7778')=>({name,shape,example:true,shots:split(text).map(toShot)});
+/* The words of a description that change nothing in the drawing, as short phrases. Each word is taken out in turn: if the shot is read the same without it, and
+   the word means nothing on its own either, it isn't drawn. Small words, film words and words for one person never count as left out. */
+const SMALL=new Set(('a an the and or then as while with of to in on at for from by into onto over up down out off away back forward backward forwards backwards is are be being been it its it\'s she he they we i you who her his their him them me us my our this that these those there here so but when where until till after before during just very really quite slightly only also again some any each every both same one instead please around across through along past toward towards behind under between near '+
+ 'camera shot shots scene frame framing framed view lens angle angles take movement move moves moving show shows showing see we\'re make continue continues go goes going keep keeps keeping stay stays staying start starts starting begin begins beginning end ends ending finish finishes left right side second seconds sec secs s face faces eye eyes level bit little '+
+ 'person man woman girl boy guy lady kid child someone subject character actor actress talent bride groom mother mom father dad son daughter sister brother husband wife friend').split(' ')),
+ CHANGES=/^(slower|longer|faster|quicker|shorter|closer|tighter|wider|further|farther|lower|higher|make|more|much|less|no|not|now|be)$/,MANY=/^(two|2|people|persons|men|women|friends|characters|actors|girls|boys|couple)$/,LINKS=/^(and|or|then|but|as|while|when|until|till|so)$/,TAIL=/^(up|down|around|back|away|off|out|over|past)$/,seen=new Map();
+function undrawn(text,changing=false){
+ const id=changing+text;if(seen.has(id))return seen.get(id);
+ const r=read(text),key=t=>{const{sizes,move,dur,angle,side,action,style,people}=read(t);return JSON.stringify([sizes,move,dur,angle,side,action,style,people])},all=key(text),none=key(''),z=r.sizes,
+  fin=changing?r:toShot(text),kind=a=>a?.split(' ')[0],beaten=o=>['angle','side','style'].some(k=>o[k]&&fin[k]&&o[k]!==fin[k])||(o.action&&fin.action&&kind(o.action)!==kind(fin.action)), // beaten: “runs, then jumps” draws the running only
+  end=!changing&&z.length>1&&z.at(-1)!==z[0]&&!changesSize(fin.move); // a pan “from wide to close-up” stays wide
+ const words=[...text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)].map(m=>{const w=m[0].toLowerCase().replace(/’/g,"'"),a=m.index,b=a+m[0].length,own=read(w),rest=text.slice(0,a)+text.slice(b);
+  return{a,b,w,big:/^\p{Lu}/u.test(m[0]),drawn:!own.cannot&&!beaten(own)&&!SMALL.has(w)&&(key(rest)!==all||key(w)!==none),last:end&&read(rest).sizes.at(-1)!==z.at(-1),small:SMALL.has(w)||(changing&&CHANGES.test(w))||(MANY.test(w)&&r.people===2)}});
+ words.forEach((x,i)=>{const slow=x.w==='motion'&&words[i-1]?.w==='slow';if(x.last)x.drawn=false;if(slow){words[i-1].drawn=false;words[i-1].lost=true}x.lost=slow||x.last||(!x.drawn&&!x.small);if(x.lost&&x.big&&words[i+1]?.drawn&&/^(walk|run|jog|sprint|sit|wave|waving|turn|jump|stand|enter|leave|exit|approach)/.test(words[i+1].w)&&!read(x.w).cannot)x.lost=false}); // "Maria walks in" is a name.
+ const out=[];let from=null,to=0;
+ words.forEach((x,i)=>{const apart=i&&/[.,;:!?\n]/.test(text.slice(words[i-1].b,x.a));if(from!==null&&(apart||x.drawn||LINKS.test(x.w))){out.push(text.slice(from,to));from=null}if(x.lost){if(from===null)from=x.a;const n=words[i+1];to=n&&TAIL.test(n.w)&&/^\s+$/.test(text.slice(x.b,n.a))?n.b:x.b}});
+ if(from!==null)out.push(text.slice(from,to));
+ seen.set(id,out);return out}
+/* A shot has one camera move, the first one. These are the others. “Pan left, then pan right” counts as two, “orbit around her” as one. */
+function otherMoves(text){
+ const all=[];for(const part of text.split(/[,.;:!?\n]|\b(?:then|and|while|as|before|after)\b/i))for(let t=part,r;(r=read(t)).move;t=t.slice(Math.max(0,r.moveAt-1)).replace(/^\W*[\w-]+/,''))if(r.move!=='static'||!all.length)all.push([r.move,/\b(left|right)\b/i.test(part)]);
+ const kin=m=>m.replace(/ (left|right)$/,''),[first]=all;
+ return[...new Set(all.slice(1).filter(([m,side])=>kin(m)!==kin(first[0])||(side&&first[1]&&m!==first[0])).map(x=>x[0]))]}
+/* One sentence for the editor. What a later change put right isn't left out any more. */
+function leftOut(s,most=99){
+ const kind=a=>a?.split(' ')[0],fixed=t=>{const q=read(t);return['angle','side','style','move'].some(k=>q[k]&&q[k]===s[k])||(q.action&&kind(q.action)===kind(s.action))||(q.sizes.length&&q.sizes.at(-1)===s.to)};
+ const asked=s.asked||[],moves=[s.text,...asked].flatMap(otherMoves).filter(m=>m!==s.move),l=[...undrawn(s.text),...asked.flatMap(t=>undrawn(t,true))].filter(t=>!asked.length||!fixed(t)).concat(moves),more=l.length-most;
+ return l.length?`Not drawn yet: ${l.slice(0,most).map(t=>`“${esc(t)}”`).join(', ')}${more>0?` and ${more} more`:''}.${moves.length&&most===99?' A shot has one camera move. Say “cut to” before the next one.':''}`:''}
+let projects=[start('Garden scene','Start wide, then slowly push in to her face as she turns around. Cut to a medium shot, the camera follows from behind as she walks for 5 seconds. Cut to a low angle, orbit right around her. Cut to over the shoulder, two people, medium, static. Cut to a close-up, pull out to a wide shot. Cut to she sits, medium, slide left'),
+ start('Coffee shop opening','Wide shot, she walks in, pan right. Cut to a medium shot, he waves, handheld. Cut to a close-up, tilt up','0.5625')];
+let tab='projects',open=0,shot=null,u=0,playing=false,all=false,last=0,draft='',rec=null;
+const project=()=>projects[open];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),cap=t=>t[0].toUpperCase()+t.slice(1);
+const secs=n=>`${+n.toFixed(1)} ${n===1?'second':'seconds'}`,total=p=>p.shots.reduce((a,s)=>a+s.dur,0),count=n=>n===1?'1 shot':n+' shots';
+const TABS=[['projects','Projects'],['storyboard','Storyboard'],['describe','Describe a shot'],['settings','Settings']];
+let timer;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.remove('on'),3200)}
+function go(t,s=null){stopRec();$('toast').classList.remove('on');tab=t;shot=s;u=0;playing=all=false;show();$('screen').scrollTop=0}
+function show(){paintLook();const el=$('screen');$('phone').classList.toggle('plain',tab!=='projects');el.innerHTML='';({projects:Projects,storyboard:shot===null?Board:Detail,describe:Describe,settings:Settings})[tab](el);
+ document.querySelector('nav').innerHTML=TABS.map(([k,n])=>`<button aria-label="${n}" title="${n}" data-t="${k}" ${k===tab?'aria-current="page"':''}>${ICONS[k]}</button>`).join('');
+ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t))}
+const add=(el,html)=>{const t=document.createElement('template');t.innerHTML=html.trim();const n=t.content.firstChild;el.append(n);return n};
+function Projects(el){
+ add(el,`<div class="head"><h1>${S.name?esc(S.name)+'’s projects':'Projects'}</h1></div>`);
+ if(!projects.length)add(el,`<div class="empty">${ICONS.projects}<h2>No projects yet</h2><p class="mute">Name your first one below.</p></div>`);
+ projects.forEach((p,i)=>{const c=add(el,`<button class="project"><div class="film"></div><div class="text"><strong>${esc(p.name)}</strong>${p.example?'<span class="example">Example</span>':''}<p class="mute small">${p.shots.length?count(p.shots.length)+', '+secs(total(p)):'No shots yet'}</p></div></button>`),f=c.firstChild;
+  const n=clamp(p.shots.length,1,3),fit=[[2.27],[1.5,.755],[1.6,1.6,1.6]][n-1];f.className='film n'+n;fit.forEach((a,k)=>f.append(p.shots[k]?panel(p.shots[k],n>2&&k?200:400,a):document.createElement('span')));tapOrHold(c,()=>{open=i;go('storyboard')},()=>remove(i,c))})}
+/* A tap opens it, pressing and holding asks to delete it. Letting go after a long press must not open it. */
+function tapOrHold(b,tap,hold){let w;const stop=()=>clearTimeout(w);b.onclick=()=>{if($('sure').hidden)tap()};b.onpointerdown=()=>{stop();w=setTimeout(hold,550)};b.onpointerup=b.onpointerleave=b.onpointercancel=stop;b.oncontextmenu=e=>{e.preventDefault();stop();hold()}}
+function Board(el){
+ const p=project(),top=(more='')=>{const h=add(el,`<div class="head"><button class="round" aria-label="Back to projects">${ICONS.back}</button><i></i>${more}<button class="round" aria-label="Delete this storyboard">${ICONS.trash}</button></div>`);h.firstChild.onclick=()=>go('projects');return h};if(!p||!p.shots.length){if(p){const b=top().lastChild;b.onclick=()=>remove(open,b);add(el,`<h1 class="name">${esc(p.name)}</h1>`)}
+  add(el,`<div class="empty">${ICONS.storyboard}<h2>No drawings yet</h2><p class="mute">Describe a shot and its panel appears here.</p><button class="wide">Describe a shot</button></div>`).querySelector('button').onclick=()=>go('describe');return}
+ const[,,send,bin]=top(`<button class="round" aria-label="Send to videographer">${ICONS.send}</button>`).children;add(el,`<h1 class="name">${esc(p.name)}</h1>`);bin.onclick=()=>remove(open,bin);
+ send.onclick=()=>toast(`In the iPhone app, this makes a video${S.name?` marked “From ${S.name}”`:''} and opens the share menu.`);
+ add(el,`<div class="bar"><button class="round live" aria-label="Play the whole storyboard">${ICONS.play}</button><p class="total"><span><b>${p.shots.length}</b> ${p.shots.length===1?'shot':'shots'}</span><span><b>${+total(p).toFixed(1)}</b> ${total(p)===1?'second':'seconds'}</span></p></div>`).querySelector('button').onclick=()=>{go('storyboard',0);play(true)};
+ const g=add(el,`<div class="board ${+p.shape<1?'tall':''}"></div>`);
+ p.shots.forEach((s,i)=>{const b=add(g,`<button class="panel"><div class="row"><strong class="num">${i+1}</strong><span class="mute small">${+s.dur.toFixed(1)} s</span></div><p>${esc(cap(s.text))}</p></button>`);b.prepend(panel(s));tapOrHold(b,()=>watch(i),()=>removeShot(i,b))});
+ add(g,`<button class="panel more"><span style="aspect-ratio:${p.shape}">${ICONS.plus}</span><strong>Add a shot</strong></button>`).onclick=()=>go('describe')}
+const watch=i=>{go('storyboard',i);if(!calm.matches)play(false)}; // Opening a shot plays it, unless the phone asks for less motion.
+function Detail(el){
+ const p=project(),s=p.shots[shot],n=p.shots.length;
+ add(el,`<div class="head"><button class="round" aria-label="Back to storyboard">${ICONS.back}</button><strong>Shot ${shot+1} of ${n}</strong><button class="round" aria-label="Next shot" ${shot+1<n?'':'style="visibility:hidden"'}>${ICONS.next}</button><button class="round" aria-label="Delete this shot">${ICONS.trash}</button></div>`);
+ const[bk,nx,bin]=el.querySelectorAll('.head button');bk.onclick=()=>go('storyboard');nx.onclick=()=>watch(shot+1);bin.onclick=()=>removeShot(shot,bin);
+ const v=add(el,`<div class="preview ${asp()<1?'tall':''}"><canvas id="live" role="img" aria-label="Moving preview"></canvas></div>`).firstChild;v.height=620;v.width=Math.round(620*asp());
+ add(el,`<div class="play"><button class="round live" id="pp"></button><input type="range" id="pos" min="0" max="1" step=".001" aria-label="Position in shot"><time id="tm"></time></div>`);
+ $('pp').onclick=()=>playing?pause():play(false);$('pos').oninput=e=>{pause();u=+e.target.value;frame()};
+ const gone=leftOut(s);add(el,`<div class="words"><q>${esc(cap(s.text))}</q>${s.asked?`<p>Changed: ${esc(s.asked.join(', '))}</p>`:''}${gone?`<p class="note">${gone}</p>`:''}</div>`);
+ const ask=()=>{add(el,'<h2>Change this shot</h2>');const f=add(el,`<form class="field"><input placeholder="Slower, from a lower angle" aria-label="Change this shot"><button type="button" class="round" aria-label="Speak the change">${ICONS.mic}</button></form>`);
+ f.onsubmit=e=>{e.preventDefault();const t=f.firstChild.value.trim();if(!t)return;if(change(s,t)){(s.asked??=[]).push(t);u=0;playing=false;show();play(false)}else toast('Try “slower”, “closer” or “handheld”.')};
+ f.querySelector('button').onclick=()=>listen(f.querySelector('button'),t=>f.firstChild.value=t)};
+ const guide=()=>{add(el,'<h2>How to film it</h2>');const ul=add(el,'<ul class="list"></ul>');howTo(s).forEach(t=>add(ul,`<li>${esc(t).replace(/(\d) (m|mm|seconds?)\b/g,'$1\u00a0$2')}</li>`));
+ if(s.guesses.length)add(el,`<p class="note">You didn’t say, so I assumed ${esc(s.guesses.join(', '))}.</p>`);
+ add(el,'<h2>From above</h2>');add(el,'<div class="map"><canvas id="map" role="img" aria-label="Map of the camera path"></canvas></div>');
+ add(el,`<p class="note">The camera is red. The person is black.</p>`)};
+ if(S.role==='film'){guide();ask()}else{ask();guide()}
+ frame()}
+function frame(){const v=$('live');if(!v)return;const s=project().shots[shot];draw(v.getContext('2d'),v.width,v.height,s,u);drawMap(s,u);$('pos').value=u;$('tm').textContent=(u*s.dur).toFixed(1)+' s';const b=$('pp'),k=playing?'pause':'play';if(b.dataset.k!==k){b.dataset.k=k;b.innerHTML=ICONS[k];b.setAttribute('aria-label',cap(k))}}
+function pause(){playing=all=false;frame()}
+let ticket=0;function play(a){all=a;playing=true;if(u>=1)u=0;last=performance.now();const id=++ticket;frame();requestAnimationFrame(function t(n){if(id!==ticket||!playing||!$('live'))return;u=Math.min(1,u+Math.min(.1,Math.max(0,n-last)/1000)/project().shots[shot].dur);last=n;
+ if(u>=1){if(all&&shot+1<project().shots.length){shot++;u=0;const k=$('screen').scrollTop;show();$('screen').scrollTop=k}else{pause();return}}frame();requestAnimationFrame(t)})}
+function Describe(el){
+ const p=project();add(el,'<div class="head"><h1>Describe a shot</h1></div>');
+ const t=add(el,'<textarea aria-label="Shot description" placeholder="Start wide, then slowly push in to her face as she turns around"></textarea>');t.value=draft;
+ add(el,`<div class="bar" style="margin:16px 0 0"><button class="round" id="mic" aria-label="Speak instead">${ICONS.mic}</button><p class="mute small">Tap to speak. Say or type “cut to” to start the next shot.</p></div>`);
+ const h=add(el,'<h2></h2>'),g=add(el,`<div class="board ${asp()<1?'tall':''}"></div>`),say=add(el,'<div role="status"></div>'),b=add(el,`<button class="wide" style="margin-top:24px"></button>`);let list=[],pause;
+ const live=()=>{draft=t.value;list=split(draft).map(toShot);const odd=list.map(missed),lost=list.map((s,i)=>[leftOut(s),odd[i]].filter(Boolean).join(' '));h.textContent=!list.length?'':odd.every(x=>x.includes('any film'))?'Standard shot':'Drawn from your words';g.innerHTML='';
+  // Waits for a pause in typing, so it doesn't interrupt a half-written word.
+  clearTimeout(pause);say.innerHTML='';pause=setTimeout(()=>{say.innerHTML=lost.map((x,i)=>x&&`<p class="note" style="margin:10px 0 0">${list.length>1?`Shot ${i+1}: `:''}${x}</p>`).join('')},700);
+  list.forEach((s,i)=>{const c=add(g,`<div class="panel"><div class="row"><strong class="num">${i+1}</strong><span class="mute small">${+s.dur.toFixed(1)} s</span></div><p>${esc(cap(changesSize(s.move)?`${SIZES[s.from]} to ${SIZES[s.to]}, ${s.move}`:`${SIZES[s.from]}, ${s.move}`))}</p></div>`);c.prepend(panel(s))});
+  b.disabled=!list.length;b.textContent=list.length>1?`Add ${list.length} shots to ${p?p.name:'a new project'}`:`Add to ${p?p.name:'a new project'}`};
+ let w;t.oninput=()=>{clearTimeout(w);w=setTimeout(live,120)};live();
+ $('mic').onclick=()=>listen($('mic'),x=>{t.value=x;live()});
+ b.onclick=()=>{clearTimeout(w);live();if(!list.length)return;if(!p){projects=[{name:'New project',shape:S.shape,shots:[]}];open=0}project().shots.push(...list);delete project().example;draft='';go('storyboard')}}
+/* In SwiftUI: a Form with sections, and an inline Picker for each list of choices. */
+function Settings(el){
+ add(el,'<div class="head"><h1>Settings</h1></div>');
+ const group=title=>{if(title)add(el,`<h2 class="label">${title}</h2>`);return add(el,'<div class="group"></div>')};
+ /* One row that shows the choice in use. Tapping it opens the menu (in SwiftUI: a Picker inside a Form). */
+ const pick=(g,title,now,rows,use)=>{const b=add(g,`<button class="opt" aria-haspopup="menu" aria-expanded="false"><i></i><span>${title}</span><em></em>${ICONS.updown}</button>`);
+  const say=()=>{const[,name,icon]=rows.find(r=>r[0]===now());b.children[0].innerHTML=ICONS[icon];b.children[2].textContent=name;b.setAttribute('aria-label',`${title}, ${name}`)};
+  b.onclick=()=>openMenu(b,title,rows,now(),v=>{use(v);keep();say()});say()};
+ const you=group(),nm=add(you,`<label class="opt">${ICONS.person}<input maxlength="40" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Your name" aria-label="Your name"></label>`).lastChild;
+ nm.value=S.name;nm.oninput=()=>{S.name=nm.value.trim();keep()};nm.onkeydown=e=>{if(e.key==='Enter')nm.blur()};
+ pick(you,'What you do',()=>S.role||'both',[['edit','Edit','cut'],['film','Film','camera'],['both','Both','projects']],v=>{S.role=v});
+ pick(you,'Appearance',()=>S.look,[['auto','System','half'],['light','Light','sun'],['dark','Dark','moon']],v=>{S.look=v;paintLook()});
+ const board=group('Storyboards');
+ pick(board,'Video shape',()=>S.shape,[['1.7778','Horizontal','wide'],['0.5625','Vertical','tall']],v=>{if(v!==S.shape&&projects.length)toast(`Your next projects will be ${+v<1?'vertical':'horizontal'}.`);S.shape=v});
+ const sw=add(board,`<div class="opt still">${ICONS.arrow}<span id="arl">Camera arrows</span><button class="switch" role="switch" aria-checked="${S.arrows}" aria-labelledby="arl"></button></div>`).lastChild;sw.parentNode.firstChild.style.color='var(--acc)';
+ sw.onclick=()=>{S.arrows=!S.arrows;keep();sw.setAttribute('aria-checked',S.arrows)};
+ add(group(),`<button class="opt">${ICONS.replay}<span>Show the intro again</span>${ICONS.next}</button>`).onclick=()=>{picked={};intro(-1)};
+ add(el,`<div class="about">${BRAND}<p class="mute small">Version 0.1</p></div>`);
+ const wipe=add(group(),`<button class="opt">${ICONS.trash}<span>Delete all data</span></button>`),n=projects.length;wipe.firstChild.style.color=RED;
+ wipe.onclick=()=>askDelete('all your data',`${n?`Your ${n===1?'storyboard':n+' storyboards'}, your name and your settings`:'Your name and your settings'} will be gone, and D.Raft starts from the beginning.`,wipe,startOver)}
+/* Everything the person made or chose goes, and the app opens like the very first time. */
+function startOver(){projects=[];open=0;S={...FRESH};try{localStorage.removeItem('design')}catch{}picked={};draft='';box.value='';typed();go('projects');intro(-1)}
+/* The menu of a row: opens under it, or above it near the bottom. A tap elsewhere or Escape closes it without a change. */
+function openMenu(from,title,rows,now,use){
+ const el=$('screen'),veil=add(el,'<div id="veil"></div>'),m=add(el,`<div class="menu" role="menu" aria-label="${title}">${rows.map(([v,n,ic])=>`<button role="menuitemradio" aria-checked="${v===now}">${ICONS[ic]}<span>${n}</span>${ICONS.check}</button>`).join('')}</div>`),items=[...m.children];
+ veil.style.height=el.scrollHeight+'px';from.setAttribute('aria-expanded',true);
+ const under=from.offsetTop+from.offsetHeight-4,up=under+m.offsetHeight>el.scrollTop+el.clientHeight-112;m.classList.toggle('up',up);m.style.top=(up?from.offsetTop-m.offsetHeight+4:under)+'px';
+ const close=()=>{veil.remove();m.remove();from.setAttribute('aria-expanded',false);from.focus({preventScroll:true})};
+ veil.onclick=close;items.forEach((b,i)=>b.onclick=()=>{close();use(rows[i][0])});
+ m.onkeydown=e=>{const i=items.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();items[(i+d+items.length)%items.length].focus()}else if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();close()}};
+ items[Math.max(0,rows.findIndex(r=>r[0]===now))].focus({preventScroll:true})}
+/* ---------- new project: the accessory of the navigation bar (in SwiftUI: tabViewBottomAccessory with a TextField, enabled only while Projects is showing) ---------- */
+const box=$('new').firstChild,plus=$('new').lastChild,asleep=on=>{$('screen').inert=$('new').inert=document.querySelector('nav').inert=on};
+function create(){const n=box.value.trim();if(!n)return false;projects.unshift({name:n,shape:S.shape,shots:[]});open=0;box.value='';typed();document.activeElement.blur();go('describe');return true}
+plus.innerHTML=ICONS.plus;plus.onmousedown=e=>e.preventDefault();plus.onclick=()=>{create()||box.focus()};
+$('new').onsubmit=e=>{e.preventDefault();create()||box.blur()}; // Done with nothing typed just puts the keyboard away.
+/* ---------- deleting a storyboard or one shot (in SwiftUI: an alert with a destructive button) ---------- */
+function askDelete(what,note,from,yes){
+ const d=$('sure');if(!d.hidden)return;if(playing)pause();
+ d.innerHTML=`<div><h2 id="sureT">Delete ${esc(what)}?</h2><p id="sureP" class="mute">${note} You can’t undo this.</p><span><button class="wide">Cancel</button><button class="wide">Delete</button></span></div>`;
+ const[no,ok]=d.querySelectorAll('button');no.onclick=()=>{unsure();from.focus({preventScroll:true})};ok.onclick=()=>{unsure();yes()};
+ d.onkeydown=e=>{if(e.key==='Escape')no.onclick();else if(e.key==='Tab'){e.preventDefault();(document.activeElement===no?ok:no).focus()}};
+ d.hidden=false;asleep(true);no.focus({preventScroll:true})}
+function remove(i,from){const p=projects[i],n=p.shots.length;
+ askDelete(`“${p.name}”`,n?`Its ${count(n).replace(/^1 /,'')} will be deleted too.`:'',from,()=>{projects.splice(i,1);open=i===open?0:open-(i<open);go('projects')})}
+function removeShot(i,from){const list=project().shots,n=list.length-1;
+ askDelete(`shot ${i+1}`,n?`The other ${count(n).replace(/^1 /,'')} will stay.`:'The storyboard will stay, but empty.',from,()=>{const y=shot===null?$('screen').scrollTop:0;list.splice(i,1);go('storyboard');$('screen').scrollTop=y})} // the list stays where you were
+const unsure=()=>{$('sure').hidden=true;asleep(false)};
+/* The pretend keyboard types into the field too. */
+let caps=true,digits=false;
+function drawKeys(){const key=(k,cls='',face=k)=>`<b data-k="${esc(k)}" class="${cls}">${face}</b>`,row=t=>[...t].map(c=>key(esc(caps&&!digits?c.toUpperCase():c))).join(''),pic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
+ const[a,b,c]=digits?['1234567890','-/:;()$&@"','.,?!’']:['qwertyuiop','asdfghjkl','zxcvbnm'];
+ $('keys').innerHTML=`<div>${row(a)}</div><div>${row(b)}</div><div>${key('shift','fn'+(caps&&!digits?' on':''),pic('<path d="M12 4.500 4.500 12H8.500v6.500h7V12h4Z"/>'))}${row(c)}${key('delete','fn',pic('<path d="M9 5.500h10.500a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H9L3 12Zm3 4 5 5m0-5-5 5"/>'))}</div><div>${key('digits','fn side',digits?'ABC':'123')}${key(' ','space','')}${key('return','fn side',pic('<path d="M19.500 6v4.500a2.500 2.500 0 0 1-2.500 2.500H5m4-4-4 4 4 4"/>'))}</div>`}
+function typed(){const c=!box.value;if(c!==caps){caps=c;drawKeys()}}
+box.oninput=typed;drawKeys();
+$('keys').onmousedown=e=>{e.preventDefault();const k=e.target.closest('b')?.dataset.k;if(!k)return;
+ if(k==='return')$('new').requestSubmit();else if(k==='digits'){digits=!digits;drawKeys()}else if(k==='shift'){caps=!caps;drawKeys()}
+ else{let a=box.selectionStart,b=box.selectionEnd;if(k==='delete'){if(a===b)a=Math.max(0,a-1);box.setRangeText('',a,b,'end')}else if(box.value.length-(b-a)<box.maxLength)box.setRangeText(k,a,b,'end');typed()}};
+/* ---------- first run ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+/* Loops through shots: the words, then the storyboard panel with its arrows, then the camera moves. */
+function reel(cv,shots,{type,loop,plain}={}){
+ const still=s=>/pull|zoom out|pan|tilt|rise|lower/.test(s.move)||/ in$/.test(s.action)?moment(s):0;let i=0,t0=null,on=true;
+ const at=(s,u,arrows)=>{const w=cv.clientWidth*2,h=cv.clientHeight*2;if(!w||!h)return;if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h;const x=cv.getContext('2d'),room=s.smile?2*Math.max(0,h*.43+28-w/2):0;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);if(s.smile&&h>=800)x.translate(0,56);draw(x,w-room,h,s,u);if(arrows)marks(x,w,h,s,u)}; // Someone greeting stands a little left and low: the hand stays in frame and the speech bubble fits above.
+ const tick=now=>{if(!on||!cv.isConnected)return;const s=shots[i];if(t0===null)t0=now;
+  const t=now-t0,words=type?s.text.length*34:0,panel=words+(type?800:1100),run=Math.min(s.dur,4)*1000;
+  if(calm.matches){type?.(s.text);at(s,loop?.1:still(s),!loop&&!plain);setTimeout(()=>requestAnimationFrame(tick),400);return}
+  if(loop)at(s,t/1000/s.dur%1);
+  else{type?.(s.text.slice(0,Math.ceil(t/34)));if(t<words)at(s,still(s));else if(t<panel)at(s,still(s),!plain);else at(s,Math.min(1,(t-panel)/run));if(t>panel+run+700){i=(i+1)%shots.length;t0=null}}
+  requestAnimationFrame(tick)};
+ requestAnimationFrame(tick);return()=>{on=false}}
+const HERO=['Start wide, push in to her face','Follow him from behind as he runs','Orbit around the couple'].map(toShot);
+let step=null,picked={},endReel=()=>{};
+function intro(n,back=false){
+ stopRec();endReel();endReel=()=>{};step=n;const el=$('intro'),off=n===null;el.hidden=off;el.innerHTML='';el.className=(back?'back ':'')+(n===0?'hello':'');
+ asleep(!off);if(off)return;paintLook();
+ const next=()=>n<3?intro(n+1):finish();if(n<1){(n<0?Splash:Hello)(el,next);return}
+ const[bk,sk]=add(el,`<div class="head"><button class="round" aria-label="Back">${ICONS.back}</button><div class="progress" role="img" aria-label="Step ${n} of 3">${[1,2,3].map(i=>`<i class="${i<n?'done':i===n?'now':''}"></i>`).join('')}</div><button class="skip">Skip</button></div>`).querySelectorAll('button');
+ bk.onclick=()=>intro(n-1,true);sk.onclick=next;
+ const body=add(el,'<div class="body"></div>');[0,AskName,AskRole,AskShape][n](el,body,next);
+ if(n>1)body.querySelector('h1').focus({preventScroll:true})}
+function finish(){S.done=true;keep();intro(null);go('projects')}
+/* The opening comes into focus from top to bottom: the name, the raft, the water, and last the words to tap. After the tap the words
+   leave one by one, and one big wave lifts the raft away and rolls out of the top. Behind it is the empty welcome page.
+   Every frame depends only on two times in seconds, since it opened and since the tap, so the iPhone app can draw exactly the same one. */
+const SOFT=.7,TOLD=1.45,GONE=1.6; // how long one part takes to come into focus, when the words to tap begin, and when the wave has left the screen
+const ramp=(t,a,b)=>clamp((t-a)/(b-a),0,1),drift=x=>1-(1-x)**3,glide=x=>x*x*(3-2*x);
+function raftScene(v,go){
+ const swell=(x,n)=>`M${x} 0q14-15 28 0${'t28 0'.repeat(n-1)}`,ropes=[46.75,163.9,281.1,398.25],big='M-436 0q109-72 218 0'+'t218 0'.repeat(5);
+ const log=y=>`<g><rect x="28" y="${y}" width="389" height="17" rx="8.5"/>${ropes.map(x=>`<rect x="${x-2.75}" y="${y-1}" width="5.5" height="19" fill="var(--bg)"/>`).join('')}</g>`;
+ v.innerHTML=`<defs><clipPath id="foot"><path d="M0-140h470v258H0Z"/></clipPath></defs>
+ <g><g><path class="line" stroke-width="12" clip-path="url(#foot)" d="M59 23v130"/></g>
+ <g><path fill="${RED}" d="M79 23H110a43 43 0 0 1 0 86H79a8 8 0 0 1-8-8V31a8 8 0 0 1 8-8Z"/><g fill="var(--bg)"><path d="${CAMERA[0]}"/><path d="${CAMERA[1]}"/></g></g>
+ ${WORD.map(w=>`<g>${w[0]}</g>`).join('')}${log(115)}${log(137)}</g>
+ <g><path fill="var(--fill)" d="${swell(-112,26)}V1600H-112Z"/><path class="line" stroke-width="8.5" d="${swell(-112,26)}"/></g>
+ ${[['52 116',.16],['88 80',.12],['36 132',.09]].map(r=>`<path class="line" stroke-width="6" stroke-dasharray="${r[0]}" opacity="${r[1]}" pathLength="952" d="${swell(-224,34)}"/>`).join('')}
+ ${['fill','bg'].map(c=>`<g><path fill="var(--${c})" d="${big}V2000H-436Z"/><path class="line" stroke-width="8.5" d="${big}"/></g>`).join('')}`;
+ const[raft,water,...rest]=[...v.children].slice(1),back=rest.pop(),tide=rest.pop(),[mast,sail,...boat]=raft.children,name=boat.splice(0,WORD.length);
+ const put=(e,m)=>e.setAttribute('transform',m),show=(e,p,q=0,k=1)=>{const x=p*(1-q);e.style.opacity=x*k;e.style.filter=x<1?`blur(${((1-x)*9).toFixed(2)}px)`:'none';return 14*(1-p)-12*q}; // in: up into focus. out: further up, out of focus. Returns how far it still is from its place.
+ const START={mast:0,sail:.07,name:.16,boat:.62,water:.86,rest:1};let h=0;
+ return(t,o=-1)=>{ // t: since it opened. o: since the tap, below 0 before it
+  const H=436*v.clientHeight/v.clientWidth;if(H&&H!==h){h=H;v.setAttribute('viewBox',`0 0 436 ${H}`)}
+  const still=calm.matches,sway=still?0:Math.sin(t*1.9),lean=still?0:Math.sin(t*1.9+1),flow=still?0:t,level=h*.56,come=a=>drift(ramp(t,a,a+SOFT)),leave=a=>glide(ramp(o,a,a+.34));
+  // the wave: one long swell that climbs from below the screen to above it, with the page right behind its back. The raft floats on whichever water is higher.
+  const climb=(a,b)=>h+60-(h+120)*glide(ramp(o,a,b)),top=climb(.4,1.36),run=t*190%436,turn=2*Math.PI*(222+run)/436,wet=o>.4,crest=top-36*Math.sin(turn),gap=level-crest,up=wet?(gap+Math.sqrt(gap*gap+900))/2:0,ride=wet?ramp(gap,-60,60):0;
+  tide.style.display=back.style.display=wet?'':'none';if(wet){put(tide,`translate(${-run} ${top})`);put(back,`translate(${-(run+150)%436} ${climb(.64,GONE)})`)}
+  put(raft,`translate(-4.5 ${level-172-up+18*ride+2.5*sway}) rotate(${.5*lean*(1-ride)-9*Math.cos(turn)*ride} 222 137)`);
+  put(mast,`translate(0 ${show(mast,come(START.mast))})`);
+  put(sail,`translate(71 ${show(sail,come(START.sail))}) scale(${1+.012*sway} 1) translate(-71 0)`);
+  WORD.forEach(([,x],i)=>put(name[i],`translate(${x} ${109+show(name[i],come(START.name+i*.08),leave(i*.06))})`));
+  boat.forEach((b,i)=>put(b,`translate(0 ${show(b,come(START.boat+i*.1))})`));
+  put(water,`translate(${-(flow*46%56)} ${level+show(water,come(START.water))})`);
+  rest.forEach((r,i)=>put(r,`translate(${-((flow*[30,21,14][i]+[0,70,120][i])%168)} ${level+[58,112,168][i]+show(r,come(START.rest+i*.1),0,[.16,.12,.09][i])})`));
+  go.style.transform=`translateY(${show(go,come(TOLD),leave(.2))}px)`}}
+function Splash(el,next){
+ const b=add(el,`<button class="splash" aria-label="D.Raft. Tap to continue"><svg class="sea" aria-hidden="true"></svg><span class="go">${ICONS.tap}Tap anywhere to continue</span></button>`),go=b.lastChild,at=raftScene(b.firstChild,go);
+ let start=null,left=null,t=0,on=true;
+ const tick=now=>{if(!on||!b.isConnected)return;if(start===null)start=now+(home.hidden?0:300); // the app icon finishes opening first
+  t=calm.matches?TOLD+2:Math.max(0,(now-start)/1000);const o=left===null?-1:(now-left)/1000;
+  at(t,o);go.classList.toggle('on',t>=TOLD+SOFT&&o<0);if(o>=GONE){next();return}
+  if(calm.matches)setTimeout(()=>requestAnimationFrame(tick),400);else requestAnimationFrame(tick)};
+ requestAnimationFrame(tick);endReel=()=>{on=false};
+ b.onclick=()=>{if(calm.matches){next();return}if(left!==null||t<.3)return;if(t<TOLD)start-=(TOLD-t)*1000;else left=performance.now()}; // an early tap skips to the finished name, the next one continues
+ b.focus({preventScroll:true})}
+function Hello(el,next){
+ const cv=add(el,'<div class="hero"><canvas role="img" aria-label="A stick figure storyboard that moves as each shot is described"></canvas></div>').firstChild;
+ const p=add(el,`<div class="field said" aria-hidden="true"><p></p><span class="round live">${ICONS.mic}</span></div>`).firstChild;
+ add(el,BRAND);add(el,'<h1>Rough draft.<br>Smooth sailing.</h1>');add(el,'<p class="lead mute">Turn a few words into a moving storyboard, and film day goes your way.</p>');
+ add(el,'<button class="wide">Get started</button>').onclick=next;add(el,'<p class="note">No account needed</p>');
+ endReel=reel(cv,HERO,{type:t=>{if(p.textContent!==t)p.textContent=t}})}
+function AskName(el,body,next){
+ const[cv,hi]=add(body,'<div class="stage fill"><canvas role="img" aria-label="A stick figure waving at you"></canvas><p class="bubble" aria-hidden="true"></p></div>').children;
+ add(body,'<h1>What’s your name?</h1>');
+ const f=add(body,'<form class="field big"><input maxlength="40" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" placeholder="Your name" aria-label="Your name"></form>'),i=f.firstChild;
+ add(body,'<p class="note">It goes on the storyboards you send, so people know who they’re from.</p>');
+ const b=add(el,'<div class="foot"><button class="wide">Continue</button></div>').firstChild,greet=()=>{const n=i.value.trim();b.disabled=!n;hi.textContent=n?`Hi, ${n}!`:'Hi!'};
+ i.value=S.name;i.oninput=greet;greet();b.onclick=()=>{S.name=i.value.trim();keep();next()};f.onsubmit=e=>{e.preventDefault();if(!b.disabled)b.onclick()};
+ const s=toShot('Medium shot, static, she waves');s.dur=P*1.25;s.smile=true;endReel=reel(cv,[s],{loop:true});i.focus({preventScroll:true})}
+/* One tap answers the question and moves on. */
+function choice(to,key,v,html,next){
+ const n=step,b=add(to,`<button class="choice" aria-pressed="${(picked[key]||S.done&&S[key])===v}">${html}</button>`);
+ b.onclick=()=>{to.querySelectorAll('.choice').forEach(c=>c.setAttribute('aria-pressed',c===b));S[key]=picked[key]=v;keep();clearTimeout(choice.wait);choice.wait=setTimeout(()=>{if(step===n)next()},220)};return b}
+function AskRole(el,body,next){
+ add(body,`<h1 tabindex="-1">${S.name?`Hi ${esc(S.name)}, what`:'What'} do you do?</h1>`);add(body,'<p class="lead mute">This sets what you see first on each shot.</p>');
+ const g=add(body,'<div class="choices"></div>');for(const[k,ic,t,d]of[['edit','cut','I edit','I describe shots for others to film.'],['film','camera','I film','I want to see how to film each shot.'],['both','projects','I do both','I plan the shots and film them.']])
+  choice(g,'role',k,`<span class="ic">${ICONS[ic]}</span><span><strong>${t}</strong><span class="mute small">${d}</span></span>`,next)}
+function AskShape(el,body,next){
+ add(body,'<h1 tabindex="-1">Horizontal or vertical?</h1>');add(body,'<p class="lead mute">The shape of your new storyboards. You can change it in Settings.</p>');
+ const g=add(body,'<div class="choices free"></div>'),s=toShot('Full body shot, static, he waves');
+ for(const[v,t,d,w]of[['1.7778','Horizontal','YouTube, films, TV','100%'],['0.5625','Vertical','TikTok, Reels, Shorts','56.25%']]){
+  const cv=panel(s,v==='1.7778'?338:600,+v);cv.style.width=w;choice(g,'shape',v,`<span class="art"></span><span><strong>${t}</strong><span class="mute small">${d}</span></span>`,next).firstChild.append(cv)}}
+/* ---------- the iPhone's Home Screen ---------- */
+const home=$('home');let begun=false;
+home.innerHTML=`<div class="apps"><b></b>${'<i></i>'.repeat(5)}<button id="app" aria-label="Open D.Raft">${APPICON}D.Raft</button>${'<i></i>'.repeat(6)}</div><p>Tap D.Raft to open it<span class="edgeonly">,<br>or press the Action button on the left edge</span></p><div class="dock">${'<i></i>'.repeat(4)}</div>`;
+function atHome(on){$('phone').classList.toggle('home',on);$('intro').inert=on;asleep(on||step!==null)}
+function launch(){ // The icon grows into the app, as on a real iPhone. Coming back later finds everything as it was left.
+ const h=home.getBoundingClientRect(),i=$('app').firstChild.getBoundingClientRect();home.style.transformOrigin=`${(i.left+i.width/2-h.left)/h.width*100}% ${(i.top+i.height/2-h.top)/h.height*100}%`;
+ atHome(false);if(!begun){begun=true;if(!S.done)intro(-1)}home.classList.add('open');clearTimeout(launch.wait);launch.wait=setTimeout(()=>{home.hidden=true},calm.matches?0:420)}
+function leave(){if(!$('sure').hidden)unsure();rec?.stop();if(playing)pause();$('toast').classList.remove('on');clearTimeout(launch.wait);home.hidden=false;home.offsetWidth;home.classList.remove('open');atHome(true)}
+$('app').onclick=launch;$('homebar').onclick=leave;
+/* ---------- quick add ---------- */
+const VOICE=['Start wide, push in to her face','Follow him from behind as he runs','Low angle, orbit around the couple'];let spoken=0,hearing=null,endCard=()=>{};
+const island=$('island'),card=$('card'),heard=island.querySelector('p'),own=island.querySelector('input');island.querySelector('.mark').innerHTML=APPICON;island.querySelector('button').innerHTML=ICONS.stop;
+function addShot(){ // One press listens. Stop, a second press or a pause ends it. The words are kept even when no film word is in them.
+ if(!$('sure').hidden)return;if(hearing){hearing();return}
+ stopRec();if(playing)pause();closeCard();const words=VOICE[spoken++%VOICE.length].split(' ');let n=0,text='',w;
+ const hear=t=>{text=t;heard.textContent=t||'What’s the shot?';heard.classList.toggle('wait',!t)},close=()=>{clearTimeout(w);hearing=null;island.classList.remove('on');own.blur()};
+ const next=()=>{if(n===words.length){hearing();return}hear(words.slice(0,++n).join(' '));w=setTimeout(next,n===words.length?1000:230)};
+ hearing=()=>{close();saveQuick(text)};hear('');own.value='';island.classList.add('on');w=setTimeout(next,1100);
+ own.oninput=()=>{clearTimeout(w);hear(own.value)};own.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hearing()}else if(e.key==='Escape')close()};own.focus({preventScroll:true})}
+function redraw(){const y=$('screen').scrollTop;if(shot!==null&&!project()?.shots[shot])shot=null;show();$('screen').scrollTop=y}
+function closeCard(){endCard();endCard=()=>{};card.classList.remove('on')}
+function saveQuick(text){
+ const list=split(text).map(toShot);if(!list.length)return;
+ const fresh=!project();if(fresh){projects=[{name:'New project',shape:S.shape,shots:[]}];open=0} // It goes to the storyboard that was open last.
+ const p=project(),first=p.shots.length,lost=[...list.map(s=>leftOut(s,2)),...list.map(missed)].find(Boolean);p.shots.push(...list);const was=p.example;delete p.example;redraw();
+ card.className=asp()<1?'tall':'';card.innerHTML=`<div class="hold"><button class="see" style="aspect-ratio:${p.shape}" aria-label="Open this shot in D.Raft"><canvas></canvas></button><div class="said2"><span><q>${esc(cap(text.trim()))}</q><span class="kept">${ICONS.check}<span>${list.length>1?`${list.length} shots saved`:'Saved'} to ${esc(p.name)}</span></span>${lost?`<p class="note">${lost}</p>`:''}</span><button class="undo">Undo</button></div></div><button class="wide">Done</button>`;
+ card.offsetWidth;card.classList.add('on');endCard=reel(card.querySelector('canvas'),list,{plain:!S.arrows});
+ const[see,undo,ok]=card.querySelectorAll('button');ok.onclick=closeCard;card.onkeydown=e=>{if(e.key==='Escape')closeCard()};card.focus({preventScroll:true});
+ undo.onclick=()=>{p.shots=p.shots.filter(s=>!list.includes(s));if(was)p.example=was;if(fresh&&!p.shots.length){projects=projects.filter(x=>x!==p);open=0}closeCard();redraw()};
+ see.onclick=()=>{closeCard();if(step!==null)return;open=projects.indexOf(p);if(!home.hidden)launch();if(step===null)watch(first)}}
+island.querySelector('button').onclick=()=>hearing?.();$('action').onclick=()=>{$('action').classList.add('down');setTimeout(()=>$('action').classList.remove('down'),160);addShot()};
+/* ---------- voice ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function stopRec(){if(rec){rec.onresult=rec.onend=null;rec.abort();rec=null}}
+function listen(b,use){if(rec){rec.stop();return}if(!SR){toast('Voice doesn’t work in this browser. Type the shot instead.');return}
+ rec=new SR();rec.lang=navigator.language||'en-US';b.innerHTML=ICONS.stop;b.classList.add('live');rec.onresult=e=>use([...e.results].map(r=>r[0].transcript).join(' '));rec.onerror=()=>toast('Voice didn’t work here. Type the shot instead.');rec.onend=()=>{rec=null;b.innerHTML=ICONS.mic;b.classList.remove('live')};rec.start()}
+function fit(){const z=$('phone').style.zoom=$('edge').style.zoom=Math.min(1,(innerHeight-44)/956,(innerWidth-48)/440);const room=(innerWidth/z-440)/2-44;$('edge').classList.toggle('tight',room<168);$('edge').querySelector('p').style.transform=`scale(${Math.min(1/z,room/168)})`}
+addEventListener('resize',()=>{fit();frame()});night.addEventListener('change',()=>show());fit();show();atHome(true);
+</script>
+</body>
+</html>

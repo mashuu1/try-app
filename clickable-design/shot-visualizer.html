@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot visualizer prototype</title>
+<style>
+:root{--ink:#22282d;--mute:#5b6770;--bg:#e4e9ec;--paper:#fff;--line:#c3cdd3;--blue:#2f86b5;--red:#c93a2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:20px}
+h1{font-size:22px;margin:0 0 12px}
+h2{font-size:16px;margin:0 0 6px}
+textarea,input,select,button{font:inherit;color:inherit}
+textarea,input,select{background:var(--paper);border:1px solid #87949c;border-radius:4px;padding:8px 10px}
+textarea{width:100%;min-height:76px;resize:vertical;display:block}
+button{background:var(--paper);border:1px solid #87949c;border-radius:4px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.main{background:var(--ink);border-color:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:18px}
+figure{margin:0;min-width:0}
+figcaption{font-size:14px;color:var(--mute);margin-bottom:4px}
+canvas{display:block;background:var(--paper)}
+.view{height:min(50vw,430px);display:flex;justify-content:center;background:#cfd7dc}
+.view canvas{max-width:100%;max-height:100%;object-fit:contain}
+#map{width:100%;height:min(50vw,430px)}
+#scrub{flex:1;min-width:120px;padding:0;accent-color:var(--red)}
+#time{font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+#strip{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 10px}
+#strip button{padding:6px;text-align:left;flex:none;font-size:14px}
+#strip button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+#strip canvas{height:84px;margin-bottom:4px}
+.info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:10px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.fields label{font-size:14px;color:var(--mute)}
+.fields select,.fields input{display:block;width:100%;color:var(--ink);font-size:16px}
+ul{margin:0;padding-left:20px}
+#guess{color:var(--mute);font-size:14px;margin-top:10px}
+#fix{flex:1;min-width:180px}
+#crew{display:none;max-width:560px;margin:auto;padding:16px}
+.crew main{display:none}.crew #crew{display:block}
+.shot{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px;margin:0 0 20px}
+.shot h2{font-size:20px;margin:0 0 8px}
+.shot .cam{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain;border:1px solid var(--line)}
+.shot .top{width:100%;height:240px;border:1px solid var(--line)}
+.shot figcaption{margin-top:12px}
+.shot ul{font-size:17px;margin-top:12px}.shot li{margin-bottom:4px}
+.shot .row button{min-height:44px;min-width:84px}.shot .row input{flex:1;min-width:0;padding:0;height:44px;accent-color:var(--red)}
+.shot .said{margin:0 0 10px}.shot .ask{border-top:1px solid var(--line);padding-top:10px;margin:12px 0 0}
+.shot .still{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;border:1px solid var(--line)}
+@media(max-width:760px){main{padding:14px}.stage,.info{grid-template-columns:minmax(0,1fr)}.view{height:56vw}#map{height:260px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Describe the shot, then watch the camera move</h1>
+<label for="desc">What should the videographer film? Write “cut to” to start a new shot.</label>
+<textarea id="desc">Start wide, then slowly push in to her face as she turns around. Cut to a medium shot, the camera follows from behind as she walks for 5 seconds. Cut to a low angle, orbit right around her.</textarea>
+<div class="row">
+ <button class="main" id="make">Make storyboard</button>
+ <button id="mic" hidden>Speak instead</button>
+ <label>Frame <select id="aspect"><option value="1.7778">Horizontal 16:9</option><option value="0.5625">Vertical 9:16</option></select></label>
+ <span id="status" role="status"></span>
+</div>
+<div class="stage">
+ <figure><figcaption>What the camera sees</figcaption><div class="view"><canvas id="cam"></canvas></div></figure>
+ <figure><figcaption>From above: red is the camera, blue is the person</figcaption><canvas id="map"></canvas></figure>
+</div>
+<div class="row">
+ <button class="main" id="play">Play shot</button><button id="all">Play all</button>
+ <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Position in shot"><span id="time"></span>
+</div>
+<div id="strip" aria-label="Shots"></div>
+<div class="row"><button id="phone">Preview videographer page</button><button id="link" hidden>Copy link to send</button><button id="save">Save page to send</button></div>
+<form class="row" id="fixform">
+ <label for="fix">Change this shot</label>
+ <input id="fix" placeholder="slower, and from a lower angle"><button>Apply change</button>
+</form>
+<div class="info">
+ <section><h2 id="howtitle">How to film it</h2><ul id="how"></ul><div id="guess"></div></section>
+ <section><h2>Fine-tune</h2><div class="fields" id="fields"></div></section>
+</div>
+</main>
+<div id="crew"></div>
+<script>
+const SOURCE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id),P=Math.PI;
+const SIZES=['extreme wide','wide','full body','medium','close-up','extreme close-up'];
+const DIST=[12,7,4,2,1,.55], AIM=[1,1,.95,1.25,1.55,1.62];
+const OPT={
+ from:SIZES,to:SIZES,
+ move:['static','push in','pull out','zoom in','zoom out','pan left','pan right','tilt up','tilt down','slide left','slide right','orbit left','orbit right','follow','rise','lower'],
+ angle:['eye level','low','high','overhead'],
+ side:['front','behind','left side','right side','over the shoulder'],
+ action:['stands','walks in','walks forward','walks toward camera','walks away','runs in','runs forward','runs toward camera','runs away','turns around','sits','waves','jumps'],
+ style:['smooth','handheld'],people:['1','2']};
+const LABEL={from:'Starts as',to:'Ends as',move:'Camera move',angle:'Angle',side:'Seen from',action:'Person',style:'Camera feel',people:'People'};
+const WORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), changesSize=m=>/push|pull|zoom/.test(m);
+
+/* ---------- text to shot settings (keyword rules, no AI) ---------- */
+/* One shot that shows different angles: the camera has to go around the person. "Continuous" is often misspelled. */
+const AROUND_THEM=/\b(?:(?:different|various|multiple|several|changing|all) (?:camera )?(?:angles|viewpoints|perspectives)|every angle|from (?:all|every|both|different) sides?)\b|\b(?:contin[iuo]+s(?:ly)?|one[- ]take|single[- ]take|oner)\b.*\bdifferent angle\b/,CUTS=/(?<!\b(?:no|without|any) )\b(?:cuts?|cutting|montage)\b/;
+function read(text){
+ const t=' '+text.toLowerCase().replace(/[’']/g,"'")+' ',s={},has=r=>r.test(t);
+ const found=[];
+ [[/\b(extreme|very) (wide|long)|\bestablishing/g,0],[/\bwide\b|\blong shot/g,1],[/\bfull[- ](body|shot)|head to toe/g,2],
+  [/\b(medium|mid)\b|\bwaist/g,3],[/\bclose[- ]?ups?\b|\b(her|his|their|the) faces?\b/g,4],[/\bextreme close|\b(her|his|their|the) eyes?\b/g,5]]
+  .forEach(([r,n])=>{for(const m of t.matchAll(r))found.push([m.index,n])});
+ found.sort((a,b)=>a[0]-b[0]);
+ let z=found.map(f=>f[1]);
+ if(z.includes(5))z=z.filter((n,i)=>!(n===4&&(z[i+1]===5||z[i-1]===5)));
+ if(z.includes(0))z=z.filter((n,i)=>!(n===1&&(z[i-1]===0||z[i+1]===0)));
+ s.sizes=z;
+ const dir=/\bleft\b/.test(t)?'left':'right';
+ const moves=[
+  [/\bzoom(s|ing)? out/,'zoom out'],[/\bzoom/,'zoom in'],
+  [/\b(push|dolly|move|creep|track)(es|s|ing)? (slowly |quickly |straight )?(in|closer)\b|\bpush(es|ing)?\b/,'push in'],
+  [/\b(pull|dolly|move|zoom)(s|ing)? (slowly |quickly |straight )?(out|back|away)\b/,'pull out'],
+  [/\b(orbit|circl|arc)(s|es|e|ing)?\b|\baround (her|him|them)\b/,'orbit '+dir],
+  [/\bfollow|\btracking\b|\btracks?\b/,'follow'],
+  [/\bpan(s|ning)?\b/,'pan '+dir],[/\btilt(s|ing)? down/,'tilt down'],[/\btilt/,'tilt up'],
+  [/\b(slid(e|es|ing)|truck(s|ing)?|slider)\b/,'slide '+dir],
+  [/\b(crane|boom|jib|drone)(s|ing)? down|\bdescend/,'lower'],[/\b(crane|boom|jib|drone|rise|rises|rising)\b/,'rise'],
+  [/\b(static|still|locked|tripod|no movement)\b/,'static']];
+ const hits=moves.map(([r,m])=>({i:t.search(r),m})).filter(h=>h.i>=0).sort((a,b)=>a.i-b.i);
+ if(!hits.length&&AROUND_THEM.test(t)&&!CUTS.test(t))hits.push({i:t.search(AROUND_THEM),m:'orbit '+dir});
+ if(hits.length){s.move=hits[0].m;s.moveAt=hits[0].i;s.extra=[...new Set(hits.map(h=>h.m))].filter(m=>m!==s.move&&m!=='static')}
+ s.sizeAt=found.length?found[0][0]:-1;
+ if(has(/\boverhead\b|bird'?s?[- ]eye|top[- ]down|from above/))s.angle='overhead';
+ else if(has(/\blow\b|from below/))s.angle='low'; else if(has(/\bhigh\b/))s.angle='high'; else if(has(/eye[- ]level/))s.angle='eye level';
+ if(has(/over[- ](the|her|his)[- ]shoulder|\bots\b/)){s.side='over the shoulder';s.people=2}
+ else if(has(/\bbehind\b|from the back/))s.side='behind';
+ else if(has(/from (the|her|his|their) left/))s.side='left side';
+ else if(has(/from (the|her|his|their) (right|side)|\bprofile\b|side view|alongside/))s.side='right side';
+ else if(has(/from (the )?front/))s.side='front';
+ const run=has(/\b(run|runs|running|jog|jogs|jogging|sprints?)\b/),walk=has(/\b(walk|walks|walking|enters?|leaves?|exits?|approach(es)?)\b/);
+ if(run||walk){const v=run?'runs ':'walks ';
+  s.action=v+(has(/(toward|towards|to) (the |us|me)?\s?(camera|us|me)\b|approach/)?'toward camera':has(/(walk|run)(s|ning|ing)? (away|off|out)|leaves?|exits?/)?'away':
+   has(/(walk|run|jog)(s|ning|ging|ing)? (in|into)\b|enters?/)&&s.move!=='follow'?'in':'forward')}
+ else if(has(/\b(she|he|they|who|person|man|woman|subject|and) turn(s|ing)?\b|turn(s|ing)? (around|to)/))s.action='turns around';
+ else if(has(/\b(sit|sits|sitting|seated)\b/))s.action='sits';
+ else if(has(/\b(wave|waves|waving)\b/))s.action='waves';
+ else if(has(/\bjump(s|ing)?\b/))s.action='jumps';
+ else if(has(/\bstand(s|ing)?\b/))s.action='stands';
+ if(has(/\b(two|2) (people|persons|men|women|friends|characters|actors|girls|boys)\b|\bcouple\b|\bboth of them\b|\bbride and groom\b/))s.people=2;
+ if(has(/hand[- ]?held|\bshaky\b/))s.style='handheld'; else if(has(/\bsmooth|\bgimbal|\bsteady/))s.style='smooth';
+ const d=t.match(/\b(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)[- ]?(?:s|secs?|seconds?)\b/);
+ if(d)s.dur=clamp(WORDS[d[1]]||+d[1],1,30);
+ else if(has(/\bslow(ly)?\b/))s.dur=6; else if(has(/\b(fast|quick|quickly|whip)\b/))s.dur=2;
+ const no=t.match(/\b(fight|danc|crowd|hug|kiss|car|driv|bike|dog|cat|horse)\w*/); if(no)s.cannot=no[0];
+ return s}
+
+/* What the camera does if nobody says it: it stays still, or goes along with people who would walk right through the picture. */
+const STILL='the camera stays still',ALONG='the camera moves with the person';
+const unsaid=s=>/ forward$/.test(s.action||'')&&(/side$/.test(s.side||'')||s.angle==='overhead')?'follow':'static';
+
+/* What to tell the editor when the words say neither how the camera moves nor how close it is. */
+function missed(s){
+ const g=s.guesses;if(!g.some(x=>x===STILL||x===ALONG)||!g.some(x=>x.startsWith('it starts as')))return'';
+ const nothing=g.length===4&&s.side==='front'&&s.action==='stands'&&s.style==='smooth'&&s.people===1&&!s.cannot;
+ return nothing?'I didn’t catch any film words, so this is a standard shot. Try “close-up”, “push in” or “from behind”.':'I didn’t catch a camera move or framing, so I picked them. Try “close-up” or “push in”.'}
+
+function toShot(text){
+ const r=read(text),g=[],s={text,extra:r.extra||[],cannot:r.cannot};
+ const pick=(k,d,why)=>{if(r[k]==null){s[k]=d;if(why)g.push(why)}else s[k]=r[k]};
+ let z=r.sizes;
+ pick('move',z.length>1&&z[0]!==z.at(-1)?(z.at(-1)>z[0]?'push in':'pull out'):unsaid(r));
+ if(r.move==null)g.push(s.move==='static'?STILL:s.move==='follow'?ALONG:'the camera moves between the two framings');
+ if(!z.length){z=[/push|zoom in/.test(s.move)?1:/pull|zoom out/.test(s.move)?4:2];g.push('it starts as a '+SIZES[z[0]]+' shot')}
+ s.from=z[0];s.to=z.at(-1);
+ if(!changesSize(s.move))s.to=s.from;
+ else{const inward=/in$/.test(s.move);
+  if(z.length===1&&r.sizeAt>r.moveAt&&r.moveAt>=0&&!/\b(from|starting|start|begin)( \w+)? (an? |the |her |his )?(extreme|very|wide|full|medium|mid|close|face|eyes?)/i.test(text))s.from=clamp(s.to+(inward?-2:2),0,5);
+  else if(z.length===1)s.to=clamp(s.from+(inward?2:-2),0,5);
+  if(s.from===s.to){inward?s.from=Math.max(0,s.to-1):s.to=Math.max(0,s.from-1)}}
+ pick('dur',4,'it lasts 4 seconds');
+ pick('angle','eye level','the camera is at eye level');
+ pick('side','front');pick('action',s.move==='follow'?'walks forward':'stands');
+ if(s.move==='follow'&&!/walks|runs/.test(s.action))s.action='walks forward';
+ pick('style','smooth');pick('people',1);
+ s.guesses=g;return s}
+
+function change(s,text){
+ const r=read(text),t=text.toLowerCase(),before=JSON.stringify(s),old=s.move,open=r.move==null&&s.guesses.some(g=>g===STILL||g===ALONG);
+ for(const k of ['move','dur','angle','side','action','style','people'])if(r[k]!=null&&!(k==='dur'&&/slower|faster|quicker/.test(t)))s[k]=r[k];
+ if(r.sizes.length>1){s.from=r.sizes[0];s.to=r.sizes.at(-1)}else if(r.sizes.length)s.to=r.sizes[0];
+ if(/\b(slower|longer)\b/.test(t))s.dur=clamp(+(s.dur*1.5).toFixed(1),1,30);
+ if(/\b(faster|quicker|shorter)\b/.test(t))s.dur=clamp(+(s.dur/1.5).toFixed(1),1,30);
+ if(/\b(closer|tighter)\b/.test(t)&&r.move==null){s.to=clamp(s.to+1,0,5)}
+ if(/\b(wider|further|farther)\b/.test(t)){s.to=clamp(s.to-1,0,5)}
+ const step=['low','eye level','high','overhead'];
+ if(/\blower\b/.test(t))s.angle=step[Math.max(0,step.indexOf(s.angle)-1)];
+ if(/\bhigher\b/.test(t))s.angle=step[Math.min(3,step.indexOf(s.angle)+1)];
+ if(open)s.move=unsaid(s);
+ tidy(s);
+ const ok=JSON.stringify(s)!==before; if(ok){s.guesses=s.move===old||!open?[]:[s.move==='follow'?ALONG:STILL];s.edited=true}return ok}
+function tidy(s){
+ if(!changesSize(s.move))s.from=s.to;
+ else if(/in$/.test(s.move)&&s.from>=s.to){s.to=Math.max(1,s.to);s.from=Math.max(0,s.to-2)}
+ else if(/out$/.test(s.move)&&s.from<=s.to){s.to=Math.min(4,s.to);s.from=Math.min(5,s.to+2)}
+ if(s.move==='follow'&&!/walks|runs/.test(s.action))s.action='walks forward';
+ if(s.side==='over the shoulder')s.people=2}
+
+/* ---------- scene and camera, in meters ---------- */
+const ease=u=>u*u*(3-2*u),mix=(a,b,u)=>a+(b-a)*u;
+/* Where the camera stands, as an angle around the person. 0 is in front of them. */
+const AROUND={front:.3,behind:P-.2,'left side':P/2,'right side':-P/2,'over the shoulder':.22},HALF=Math.tan(20*P/180);
+/* How someone walks without leaving the picture: straight along h, from one point to another, in meters from the spot the camera is set up for.
+   until: the part of the shot in which they walk. pace: slower than normal if the picture is too small for a normal walk.
+   along: the camera travels with them. turns: it stays where it is and turns to keep them in the picture. ratio: the picture's width divided by its height. */
+function walk(s,ratio=asp()){
+ const a=s.action,v=/^runs/.test(a)?3:/^walks/.test(a)?1.2:0;if(!v)return null;
+ const m=s.move,full=v*s.dur,toward=/toward/.test(a),away=/away/.test(a),beside=/side$/.test(s.side),behind=s.side==='behind',above=s.angle==='overhead';
+ const still=m==='static',sweeps=/pan|slide/.test(m),way=/(pan|slide) left|orbit right/.test(m)?-1:1,face=beside?AROUND[s.side]:behind?P:0;
+ const d=s.side==='over the shoulder'?Math.max(DIST[s.from],2.7):DIST[s.from],edge=HALF*d*ratio; // From the middle of the picture to its side.
+ const go=(h,from,to,more)=>({v,h:Math.atan2(Math.sin(h),Math.cos(h)),from,to,edge,pace:1,until:1,...more});
+ // Walking in starts just outside the picture. If the camera moves sideways, it goes along until they stop.
+ if(/ in$/.test(a)){const far=sweeps?.8*full:Math.min(.8*full,edge+.4);
+  return go(sweeps?AROUND[s.side]+way*P/2:beside?0:face+way*P/2,-far,0,{enters:true,until:far/full,along:m==='follow'})}
+ const across=beside&&!toward&&!sweeps,leaves=!toward&&!across&&(away||behind);
+ // The camera moves sideways: people go the same way, and also closer or farther if the words say so.
+ // From high up, only a little closer or farther fits in the picture.
+ const deep=above?.8*HALF*d:s.angle==='high'?1.1*d:full,slant=Math.asin(Math.min(Math.SQRT1_2,deep/full));
+ if(sweeps)return go(AROUND[s.side]+way*(P/2+(toward?-slant:leaves?slant:0)),leaves?0:-full,leaves?full:0,{turns:/pan/.test(m)});
+ const h=across?0:leaves?face+P:face;
+ if(/follow|orbit/.test(m)||above&&!still||m==='push in'&&leaves||m==='pull out'&&!across&&!leaves)return go(h,toward?-full:0,toward?0:full,{along:true});
+ // A camera that doesn't turn sees only so much. People walk slower there, at least at half speed, and stop before the edge. Only someone who walks past goes on.
+ const room=!still?full:across?1.8*edge:above?2*deep:deep,pace=clamp(room/full,.5,1),L=across?full*pace:Math.min(full,room),until=L/full/pace;
+ if(still&&(across||above))return go(h,-L/2,L/2,{pace,until});
+ // Walking away, and moving back from someone who walks past, starts with the framing in the words. Everything else ends with it.
+ const first=leaves||across&&m==='pull out';
+ return go(h+(s.side==='over the shoulder'?.1:0),first?0:-L,first?L:0,{pace,until,turns:!still})}
+function person(s,u,ratio){
+ const w=walk(s,ratio);
+ if(!w)return{x:0,z:0,h:s.action==='turns around'?mix(P,0,ease(clamp((u-.15)/.6,0,1))):0,v:0,moving:false,sec:u*s.dur};
+ const k=Math.min(1,u/w.until),at=mix(w.from,w.to,k),faces=w.enters&&!/side$/.test(s.side)?ease(clamp((u-w.until)/.2,0,1)):0; // After walking in they turn around to the front.
+ return{x:Math.sin(w.h)*at,z:Math.cos(w.h)*at,h:mix(w.h,0,faces),v:w.v,moving:k<1||w.until===1,sec:u*s.dur*w.pace,at}}
+function camera(s,u,ratio){
+ const e=ease(u),m=s.move,p=person(s,u,ratio),w=walk(s,ratio)||{},sgn=/left/.test(m)?-1:1;
+ let bx=w.along?p.x:0,bz=w.along?p.z:0,d=mix(DIST[s.from],DIST[s.to],e),aim=mix(AIM[s.from],AIM[s.to],e),fov=40*P/180;
+ if(/zoom/.test(m)){const want=d;d=DIST[Math.min(s.from,s.to)];fov=2*Math.atan(Math.tan(20*P/180)*want/d)}
+ if(s.action==='sits')aim-=.4;
+ let az=AROUND[s.side];
+ // Someone who walks straight to the camera, or straight away from it, would drift out of a tall picture.
+ if(w.v&&!w.enters&&!w.along&&!/pan|slide/.test(m))az=s.side==='front'?.15:s.side==='behind'?P-.15:az;
+ if(s.side==='over the shoulder')d=Math.max(d,2.7);
+ if(/orbit/.test(m))az+=sgn*mix(-P/3,P/3,e);
+ let y=s.angle==='low'?Math.max(.2,aim-d*.35):s.angle==='high'?aim+d*.55:s.angle==='overhead'?aim+d:1.55, r=s.angle==='overhead'?.5:d;
+ if(m==='rise')y+=e*2.5; if(m==='lower')y+=(1-e)*2.5;
+ const pos=[bx+Math.sin(az)*r,y,bz+Math.cos(az)*r];let look=w.turns?[p.x,aim,p.z]:[bx,aim,bz];
+ const far=w.turns?Math.hypot(p.x-pos[0],aim-pos[1],p.z-pos[2])/Math.hypot(pos[0],aim-pos[1],pos[2]):1; // How much farther away they are than the spot.
+ const right=[Math.cos(az),-Math.sin(az)];
+ if(/pan|slide/.test(m)){
+  const slide=/slide/.test(m);let k=slide?sgn*mix(-1,1,e)*Math.max(.5,d*.35):-sgn*(1-e)*d*.9;
+  if(w.enters){ // The camera waits until they are nearly in the middle of the picture, then goes with them.
+   const lag=Math.min(w.edge+.4,-w.from/2),wait=w.from+lag,near=Math.max(0,lag-Math.abs(p.at-wait));k=sgn*(Math.max(p.at,wait)+near*near/lag/4)}
+  else if(w.v)k=slide?p.x*right[0]+p.z*right[1]:0;
+  look[0]+=right[0]*k;look[2]+=right[1]*k;if(slide){pos[0]+=right[0]*k;pos[2]+=right[1]*k}}
+ if(/tilt/.test(m))look[1]+=(m==='tilt up'?-1:1)*(1-e)*d*.6*far;
+ if(/zoom/.test(m)&&w.turns)fov=2*Math.atan(Math.tan(fov/2)/far); // Keeps the framing in the words while they walk.
+ if(s.style==='handheld'){const q=u*s.dur,j=d*.018*far;look[0]+=j*(Math.sin(q*5.1)+Math.sin(q*8.7+1));look[1]+=j*(Math.sin(q*6.3+2)+.7*Math.sin(q*11));pos[1]+=.02*Math.sin(q*7)}
+ const f=look.map((v,i)=>v-pos[i]),n=Math.hypot(...f);f.forEach((v,i)=>f[i]=v/n);
+ const k=Math.hypot(f[0],f[2]),rt=[-f[2]/k,0,f[0]/k];
+ const up=[rt[1]*f[2]-rt[2]*f[1],rt[2]*f[0]-rt[0]*f[2],rt[0]*f[1]-rt[1]*f[0]];
+ return{pos,f,rt,up,fov,base:[bx,bz]}}
+
+function draw(ctx,W,H,s,u){
+ const ratio=W/H,c=camera(s,u,ratio),S=H/2/Math.tan(c.fov/2),N=.08,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const V=p=>{const q=[p[0]-c.pos[0],p[1]-c.pos[1],p[2]-c.pos[2]];return[dot(q,c.rt),dot(q,c.up),dot(q,c.f)]};
+ const XY=v=>[W/2+v[0]/v[2]*S,H/2-v[1]/v[2]*S];
+ const line=(a,b,col,w)=>{a=V(a);b=V(b);if(a[2]<N&&b[2]<N)return;
+  const cut=(p,q)=>{const k=(N-p[2])/(q[2]-p[2]);return[mix(p[0],q[0],k),mix(p[1],q[1],k),N]};
+  if(a[2]<N)a=cut(a,b);else if(b[2]<N)b=cut(b,a);
+  const lw=w<0?-w:clamp(w*S/((a[2]+b[2])/2),1,H*.09);a=XY(a);b=XY(b);
+  ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()};
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.lineCap='round';
+ const g=Math.max(1,H/430);
+ for(let i=-14;i<=20;i+=2){if(i<=14)for(let k=-14;k<20;k+=2)line([i,0,k],[i,0,k+2],'#bcdcec',-g);for(let k=-14;k<14;k+=2)line([k,0,i],[k+2,0,i],'#bcdcec',-g)}
+ const items=[];
+ const tree=(x,z)=>items.push([V([x,1,z])[2],()=>{line([x,0,z],[x,2.6,z],'#8fa0aa',.07);[[-.8,1.9],[.8,1.9],[0,3.2]].forEach(q=>line([x,1.4,z],[x+q[0],q[1]+.4,z],'#8fa0aa',.04))}]);
+ for(let z=-13;z<=19;z+=4)for(const x of[-9,9])tree(x,z);[-5,0,5].forEach(x=>{tree(x,-14);tree(x+1.5,20)});
+ const body=(q,col,a)=>{
+  const sn=Math.sin(q.h),cs=Math.cos(q.h),W3=(sd,y,fw)=>[q.x+cs*sd+sn*fw,y,q.z-sn*sd+cs*fw];
+  const sit=a==='sits',dy=sit?-.42:a==='jumps'?Math.max(0,Math.sin(q.sec*4))*.45:0,ph=q.sec*(q.v>2?11:6),sw=q.moving?(q.v>2?.45:.32):0,t=.055;
+  items.push([V([q.x,1,q.z])[2],()=>{
+   if(sit){line([q.x-.25,.45,q.z],[q.x+.25,.45,q.z],'#8fa0aa',.06);[-.25,.25].forEach(k=>line([q.x+k,0,q.z],[q.x+k,.45,q.z],'#8fa0aa',.04))}
+   for(const k of[-1,1]){const w=Math.sin(ph)*k*sw,lift=q.moving?Math.max(0,Math.cos(ph)*k)*.14:0;
+    const hip=W3(.09*k,.9+dy,0),knee=sit?W3(.11*k,.5,.42):W3(.1*k,.48+dy+lift,w*.6+.05),foot=sit?W3(.11*k,.03,.45):W3(.1*k,.04+dy+lift,w-lift*.6);
+    line(hip,knee,col,t);line(knee,foot,col,t);line(foot,W3(.1*k,foot[1],(sit?.45:w-lift*.6)+.14),col,t);
+    const wave=a==='waves'&&k===1,sh=W3(.19*k,1.4+dy,0);
+    const el=wave?W3(.42,1.5,.05):W3(.25*k,1.13+dy,-w*.5),ha=wave?W3(.42+Math.sin(q.sec*8)*.16,1.82,.1):W3(.24*k,.88+dy,-w+.08);
+    line(sh,el,col,t*.85);line(el,ha,col,t*.85)}
+   line(W3(0,.9+dy,0),W3(0,1.48+dy,0),col,t);line(W3(-.19,1.4+dy,0),W3(.19,1.4+dy,0),col,t);line(W3(-.09,.9+dy,0),W3(.09,.9+dy,0),col,t);
+   const hv=V(W3(0,1.64+dy,0));if(hv[2]>N){const o=XY(hv),R=.14*S/hv[2];
+    ctx.fillStyle='#fff';ctx.strokeStyle=col;ctx.lineWidth=clamp(.022*S/hv[2],1,H*.03);ctx.beginPath();ctx.arc(...o,R,0,7);ctx.fill();ctx.stroke();
+    const fx=[sn,0,cs],face=-(fx[0]*(W3(0,0,0)[0]-c.pos[0])+fx[2]*(W3(0,0,0)[2]-c.pos[2]));
+    if(face>-.01){ctx.fillStyle=col;for(const k of[-1,1]){const e=XY(V(W3(.048*k,1.67+dy,.12)));ctx.beginPath();ctx.arc(...e,R*.1,0,7);ctx.fill()}
+     line(W3(0,1.65+dy,.13),W3(0,1.61+dy,.16),col,.012);line(W3(-.04,1.565+dy,.115),W3(.04,1.565+dy,.115),col,.012)}
+    else{ctx.lineWidth=Math.max(1,R*.07);for(const k of[-.5,0,.5]){ctx.beginPath();ctx.moveTo(o[0]+k*R,o[1]-R*.75);ctx.lineTo(o[0]+k*R*.9,o[1]+R*.1);ctx.stroke()}}}
+  }])};
+ const p=person(s,u,ratio);
+ // The one whose shoulder we look over stays with the camera, so the other can walk up to them.
+ if(s.people==2&&s.side==='over the shoulder'){body(p,'#22282d',s.action);body({...p,x:c.base[0]+.1,z:c.base[1]+1.6,h:P,moving:false},'#7a4a2b','stands')}
+ else if(s.people==2){const cs=Math.cos(p.h),sn=Math.sin(p.h);body({...p,x:p.x-.42*cs,z:p.z+.42*sn},'#22282d',s.action);body({...p,x:p.x+.42*cs,z:p.z-.42*sn,sec:p.sec+.2},'#7a4a2b',s.action)}
+ else body(p,'#22282d',s.action);
+ items.sort((a,b)=>b[0]-a[0]).forEach(i=>i[1]())}
+
+function drawMap(s,u,cv=$('map')){
+ const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*r;cv.height=H*r;const x=cv.getContext('2d');x.scale(r,r);
+ const steps=[...Array(41)].map((_,i)=>i/40),smooth={...s,style:'smooth'},cs=steps.map(k=>camera(smooth,k)),ps=steps.map(k=>person(s,k));
+ const xs=[...cs.map(c=>c.pos[0]),...ps.map(p=>p.x)],zs=[...cs.map(c=>c.pos[2]),...ps.map(p=>p.z)];
+ const a=Math.min(...xs)-1,b=Math.max(...xs)+1,c0=Math.min(...zs)-1,d=Math.max(...zs)+1,k=Math.min(W/(b-a),(H-24)/(d-c0),70);
+ const M=(X,Z)=>[W/2+(X-(a+b)/2)*k,(H-24)/2+(Z-(c0+d)/2)*k];
+ x.strokeStyle='#d8ebf4';for(let i=-40;i<=40;i++){let q=M(i,i);x.beginPath();x.moveTo(q[0],0);x.lineTo(q[0],H);x.moveTo(0,q[1]);x.lineTo(W,q[1]);x.stroke()}
+ const path=(pts,col)=>{x.strokeStyle=col;x.lineWidth=2.5;x.setLineDash([6,5]);x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.stroke();x.setLineDash([]);
+  const e=pts.at(-1),q=pts.at(-8),L=Math.hypot(e[0]-q[0],e[1]-q[1]);if(L>2){const t=Math.atan2(e[1]-q[1],e[0]-q[0]);x.fillStyle=col;x.beginPath();x.moveTo(e[0]+9*Math.cos(t),e[1]+9*Math.sin(t));x.lineTo(e[0]+7*Math.cos(t+2.2),e[1]+7*Math.sin(t+2.2));x.lineTo(e[0]+7*Math.cos(t-2.2),e[1]+7*Math.sin(t-2.2));x.fill()}};
+ path(ps.map(p=>M(p.x,p.z)),'#2f86b5');path(cs.map(c=>M(c.pos[0],c.pos[2])),'#c93a2b');
+ const c=camera(s,u),q=M(c.pos[0],c.pos[2]),t=Math.atan2(c.f[2],c.f[0]),hf=Math.atan(Math.tan(c.fov/2)*asp());
+ x.fillStyle='rgba(201,58,43,.13)';x.beginPath();x.moveTo(...q);x.lineTo(q[0]+150*Math.cos(t-hf),q[1]+150*Math.sin(t-hf));x.lineTo(q[0]+150*Math.cos(t+hf),q[1]+150*Math.sin(t+hf));x.fill();
+ x.fillStyle='#c93a2b';x.save();x.translate(...q);x.rotate(t);x.fillRect(-9,-6,14,12);x.beginPath();x.moveTo(4,0);x.lineTo(11,-6);x.lineTo(11,6);x.fill();x.restore();
+ const dotp=(X,Z,h)=>{const o=M(X,Z);x.fillStyle=x.strokeStyle='#2f86b5';x.lineWidth=3;x.beginPath();x.arc(...o,6,0,7);x.fill();x.beginPath();x.moveTo(...o);x.lineTo(o[0]+13*Math.sin(h),o[1]+13*Math.cos(h));x.stroke()};
+ const p=person(s,u);if(s.people==2&&s.side==='over the shoulder'){dotp(p.x,p.z,p.h);dotp(c.base[0]+.1,c.base[1]+1.6,P)}else if(s.people==2){const C=Math.cos(p.h)*.42,S=Math.sin(p.h)*.42;dotp(p.x-C,p.z+S,p.h);dotp(p.x+C,p.z-S,p.h)}else dotp(p.x,p.z,p.h);
+ x.fillStyle='#5b6770';x.font='13px "Segoe UI",sans-serif';x.fillText('Each square is 1 meter',10,H-9)}
+
+/* ---------- interface ---------- */
+let shots=[],cur=0,u=0,playing=false,seq=false,last=0;
+const asp=()=>+$('aspect').value;
+function size(cv,h){const a=asp();cv.height=h;cv.width=Math.round(h*a)}
+function paint(){const s=shots[cur];if(!s)return;const cv=$('cam');draw(cv.getContext('2d'),cv.width,cv.height,s,u);drawMap(s,u);$('scrub').value=u;$('time').textContent=(u*s.dur).toFixed(1)+' of '+s.dur+' s'}
+function thumbs(){const box=$('strip');box.replaceChildren(...shots.map((s,i)=>{const b=document.createElement('button'),cv=document.createElement('canvas');size(cv,168);draw(cv.getContext('2d'),cv.width,cv.height,s,changesSize(s.move)?1:.6);
+ b.append(cv,`${i+1}. ${s.move}, ${s.dur} s`);b.setAttribute('aria-pressed',i===cur);b.onclick=()=>{stop();choose(i)};return b}))}
+const m1=v=>(Math.round((v+1e-7)*10)/10).toFixed(1)+' m';
+function howTo(s){
+ const plain={...s,style:'smooth'},a=camera(plain,0),b=camera(plain,1),w=walk(s)||{},m=s.move,above=s.angle==='overhead',sp=` over ${s.dur} seconds`,o=[];
+ // Circling someone who walks, or filming them from above, is measured around them.
+ const around=w.along&&(/orbit/.test(m)||above&&m!=='follow'),at=u=>{const c=camera(plain,u);return around?[c.pos[0]-c.base[0],c.pos[1],c.pos[2]-c.base[1]]:c.pos};
+ let len=0,prev=at(0);for(let i=1;i<=40;i++){const c=at(i/40);len+=Math.hypot(...c.map((v,j)=>v-prev[j]));prev=c}
+ const slides=/slide/.test(m)&&w.v&&!w.enters,spot=w.v&&!w.along&&!slides&&(w.from<0&&w.to>0?'pass':w.to===0?'stop':''),from=spot?{x:0,z:0}:person(s,0);
+ o.push(`Start ${m1(Math.hypot(a.pos[0]-from.x,a.pos[2]-from.z))} from ${spot?`the spot where the person will ${spot}`:'the person'}, with the lens ${m1(a.pos[1])} off the ground.`);
+ const D=/left/.test(m)?'left':'right',keep=w.along&&above?', moving with the person':w.along&&m==='push in'?', catching up with the person':w.along&&m==='pull out'?', staying ahead of the person':w.turns?', keeping the person in frame':'';
+ o.push(m==='static'?`Keep the camera in place for ${s.dur} seconds.`:m==='push in'?`Move straight in ${m1(len)}${sp}${keep}.`:m==='pull out'?`Move straight back ${m1(len)}${sp}${keep}.`:
+  /zoom/.test(m)?`${w.along?m[0].toUpperCase()+m.slice(1):'Stay in place and '+m}${sp}${keep}.`:/pan/.test(m)?`Stay in place and turn the camera ${D}${sp}${keep||', ending on the person'}.`:
+  /tilt/.test(m)?`${w.along?m[0].toUpperCase()+m.slice(1):'Stay in place and '+m}${sp}${w.along?keep:w.turns&&/side$/.test(s.side)?', turning with the person':', ending on the person'}.`:
+  /slide/.test(m)?`Slide ${m1(len)} to the ${D}${sp} without turning the camera${slides?', keeping up with the person':''}.`:
+  /orbit/.test(m)?`Circle ${D} around the person for ${m1(len)}${sp}, about a third of a full circle${w.along?', while moving along with them':''}.`:
+  m==='follow'?`Move with the person for ${m1(len)}${sp}, keeping the same distance.`:`${m==='rise'?'Raise':'Lower'} the camera ${m1(len)}${sp}${w.along?keep:', keeping the person in frame'}.`);
+ o.push(changesSize(m)?`Go from a ${SIZES[s.from]} to a ${SIZES[s.to]} shot.`.replace(/a extreme/g,'an extreme'):`Hold a ${SIZES[s.from]} framing.`.replace('a extreme','an extreme'));
+ // Someone who walks to the right shows their right side.
+ const side=w.v&&/side$/.test(s.side)&&/pan|slide/.test(m)?D+' side':s.side;
+ o.push((s.people==2?'People: ':'Person: ')+s.action+(w.pace<.8?', slowly':'')+(side==='front'?'.':`. Filmed ${side==='behind'?'from behind':side==='over the shoulder'?'over the other person’s shoulder':'from their '+side}.`));
+ if(Math.abs(b.pos[1]-a.pos[1])>.15&&!/rise|lower/.test(m))o.push(`The lens ends ${m1(b.pos[1])} off the ground.`);
+ if(s.style==='handheld')o.push('Handheld, with some natural shake.');
+ const mm=c=>Math.round((asp()>1?10.125:16)/Math.tan(c.fov/2));
+ o.push(`Lens: about ${mm(a)} mm${mm(a)!==mm(b)?` to ${mm(b)} mm`:''} on a full-frame camera.`);return o}
+function details(){
+ const s=shots[cur];$('howtitle').textContent=`How to film shot ${cur+1}`;
+ $('how').replaceChildren(...howTo(s).map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+ const n=[];if(s.guesses.length)n.push('You didn’t say, so I assumed '+s.guesses.join(', ')+'.');
+ if(s.extra.length)n.push('Only one camera move per shot works for now. Left out: '+s.extra.join(', ')+'.');
+ if(s.cannot)n.push(`This version can’t draw “${s.cannot}” yet.`);$('guess').textContent=n.join(' ');
+ const F=$('fields');F.replaceChildren();
+ for(const k in LABEL){if(k==='from'&&!changesSize(s.move))continue;
+  const l=document.createElement('label'),e=document.createElement('select');l.append(k==='to'&&!changesSize(s.move)?'Framing':LABEL[k],e);
+  const num=k==='from'||k==='to';OPT[k].forEach((v,i)=>e.add(new Option(v,num?i:v)));e.value=s[k];
+  e.onchange=()=>{s[k]=num||k==='people'?+e.value:e.value;if(k==='people'&&s.people===1&&s.side==='over the shoulder')s.side='front';tidy(s);s.guesses=[];s.extra=[];s.edited=true;refresh()};F.append(l)}
+ const l=document.createElement('label'),e=document.createElement('input');e.type='number';e.min=1;e.max=30;e.step=.5;e.value=s.dur;l.append('Seconds',e);e.onchange=()=>{s.dur=clamp(+e.value||4,1,30);s.edited=true;refresh()};F.append(l)}
+function refresh(){thumbs();details();paint()}
+function choose(i){cur=i;u=0;refresh()}
+function stop(){playing=seq=false;$('play').textContent='Play shot';$('all').textContent='Play all'}
+function start(all){stop();playing=true;seq=all;last=performance.now();if(all)choose(0);else if(u>=1)u=0;$(all?'all':'play').textContent='Pause';requestAnimationFrame(tick)}
+let raf=0;function tick(n){if(!playing)return;const id=++raf;u=Math.min(1,u+Math.min(.1,(n-last)/1000)/shots[cur].dur);last=n;paint();
+ if(u>=1){if(seq&&cur<shots.length-1)choose(cur+1);else return stop()}requestAnimationFrame(t=>{if(id===raf)tick(t)})}
+function make(){
+ const parts=$('desc').value.split(/(?:[,.;]?\s*(?:and |then )*(?:we )?\bcuts? to\b|\n+|\bnext shot\b:?)/i).map(t=>t.trim()).filter(t=>/[a-z]/i.test(t));
+ if(!parts.length){$('status').textContent='Describe at least one shot first.';return}
+ shots=parts.map(toShot);$('status').textContent=shots.length+(shots.length===1?' shot':' shots');stop();choose(0)}
+$('make').onclick=()=>{make();if(shots.length&&!matchMedia('(prefers-reduced-motion:reduce)').matches)start(false)};
+$('play').onclick=()=>playing&&!seq?stop():start(false);$('all').onclick=()=>playing&&seq?stop():start(true);
+$('scrub').oninput=e=>{stop();u=+e.target.value;paint()};
+$('aspect').onchange=()=>{size($('cam'),720);refresh()};
+$('fixform').onsubmit=e=>{e.preventDefault();const t=$('fix').value.trim();if(!t)return;stop();
+ if(change(shots[cur],t)){$('fix').value='';$('status').textContent='Shot '+(cur+1)+' changed';u=0;refresh()}else $('status').textContent='I didn’t understand that change. Try “slower”, “closer” or “handheld”.'};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const b=$('mic');b.hidden=false;let rec=null;b.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=navigator.language||'en-US';b.textContent='Stop listening';
+ rec.onresult=e=>{$('desc').value=[...e.results].map(r=>r[0].transcript).join(' ');make()};rec.onerror=()=>{$('status').textContent='Voice didn’t work here. Type the shot instead.'};
+ rec.onend=()=>{rec=null;b.textContent='Speak instead'};rec.start()}}
+addEventListener('resize',paint);
+
+/* ---------- videographer page ---------- */
+const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+let crewRun=0;
+function crewPage(list,still){
+ const box=mk('div');box.append(mk('h1','',list.length===1?'1 shot to film':list.length+' shots to film'));
+ const live=[];
+ list.forEach((s,i)=>{
+  const a=mk('article','shot');a.append(mk('h2','',`Shot ${i+1} of ${list.length}`));
+  if(s.text&&!s.edited)a.append(mk('p','said','Editor’s words: “'+s.text.replace(/[.,;\s]+$/,'')+'”'));
+  if(still)for(const [name,k] of [['Start',0],['End',1]]){
+   const cv=mk('canvas');size(cv,360);draw(cv.getContext('2d'),cv.width,cv.height,s,k);
+   const im=mk('img','still');im.src=cv.toDataURL('image/jpeg',.8);im.alt=`${name} of shot ${i+1}`;a.append(mk('figcaption','',name),im)}
+  else{
+   const cam=mk('canvas','cam');size(cam,720);cam.setAttribute('role','img');cam.setAttribute('aria-label',`Moving preview of shot ${i+1}`);
+   const row=mk('div','row'),btn=mk('button','','Pause'),bar=mk('input');bar.type='range';bar.min=0;bar.max=1;bar.step=.001;bar.setAttribute('aria-label',`Position in shot ${i+1}`);
+   const top=mk('canvas','top');row.append(btn,bar);a.append(cam,row,mk('figcaption','','From above: red is the camera, blue is the person'),top);
+   const L={s,cam,top,bar,btn,t:0,on:!matchMedia('(prefers-reduced-motion:reduce)').matches,seen:false,el:a};
+   L.paint=()=>{const k=Math.min(1,L.t/s.dur);draw(cam.getContext('2d'),cam.width,cam.height,s,k);drawMap(s,k,top);bar.value=k};
+   L.set=v=>{L.on=v;btn.textContent=v?'Pause':'Play'};L.set(L.on);
+   btn.onclick=()=>{if(!L.on&&L.t>=s.dur)L.t=0;L.set(!L.on)};bar.oninput=()=>{L.set(false);L.t=bar.value*s.dur;L.paint()};live.push(L)}
+  const ul=mk('ul');howTo(s).forEach(t=>ul.append(mk('li','',t)));a.append(ul);
+  const q=[];if(s.guesses.length)q.push('The editor didn’t say, so the app assumed '+s.guesses.join(', ')+'.');
+  if(s.extra.length)q.push('Also mentioned, but not shown: '+s.extra.join(', ')+'.');
+  if(s.cannot)q.push(`The drawing doesn’t show “${s.cannot}”.`);
+  if(q.length)a.append(mk('p','ask','Check with the editor: '+q.join(' ')));
+  box.append(a)});
+ return{box,live}}
+function openCrew(list,back){
+ stop();const {box,live}=crewPage(list),id=++crewRun,C=$('crew');
+ if(back){const b=mk('button','','Back to editing');b.onclick=closeCrew;box.prepend(b)}
+ C.replaceChildren(...box.childNodes);document.body.classList.add('crew');scrollTo(0,0);
+ live.forEach(L=>L.paint());let last=performance.now();
+ const io=new IntersectionObserver(es=>es.forEach(e=>{live.find(L=>L.cam===e.target).seen=e.isIntersecting}),{threshold:.3});live.forEach(L=>io.observe(L.cam));
+ const redraw=()=>live.forEach(L=>L.paint());addEventListener('resize',redraw);
+ (function loop(n){if(id!==crewRun){io.disconnect();removeEventListener('resize',redraw);return}
+  const dt=clamp((n-last)/1000,0,.1);last=n;
+  for(const L of live)if(L.on&&L.seen){L.t+=dt;if(L.t>L.s.dur+1)L.t=0;L.paint()}
+  requestAnimationFrame(loop)})(last)}
+function closeCrew(){crewRun++;document.body.classList.remove('crew');$('crew').replaceChildren();refresh()}
+function crewFile(){
+ const data=JSON.stringify({shots,aspect:$('aspect').value}).replace(/</g,'\\u003c'),still=crewPage(shots,true).box.innerHTML;
+ return SOURCE.replace(/<title>[^<]*/,()=>'<title>Shots to film').replace(/<body[^>]*>/,()=>'<body class="crew"><script>window.CREW='+data+'<\/script>')
+  .replace('<div id="crew"></div>',()=>'<div id="crew">'+still+'</div>')}
+$('phone').onclick=()=>shots.length&&openCrew(shots,true);
+$('save').onclick=()=>{if(!shots.length)return;const a=mk('a');a.href=URL.createObjectURL(new Blob([crewFile()],{type:'text/html'}));a.download='shots-to-film.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('status').textContent='Saved shots-to-film.html'};
+/* The link carries the shots after the #, so nothing is stored on a server. */
+function shotLink(){
+ const bytes=new TextEncoder().encode(JSON.stringify({shots,aspect:$('aspect').value}));let b='';bytes.forEach(v=>b+=String.fromCharCode(v));
+ return location.href.split('#')[0]+'#shots='+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function fromLink(){
+ const m=location.hash.match(/^#shots=([\w-]+)$/);if(!m)return null;
+ try{
+  const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+  const str=v=>String(v).slice(0,600),list=v=>Array.isArray(v)?v.slice(0,12).map(str):[];
+  const ok=d.shots.slice(0,60).map(q=>{const o={};
+   for(const k of['move','angle','side','action','style']){if(!OPT[k].includes(q[k]))throw 0;o[k]=q[k]}
+   for(const k of['from','to']){if(!(Number.isInteger(q[k])&&q[k]>=0&&q[k]<6))throw 0;o[k]=q[k]}
+   if(!(q.dur>=1&&q.dur<=30))throw 0;
+   return{...o,dur:+q.dur,people:q.people==2?2:1,text:q.text?str(q.text):'',edited:!!q.edited,guesses:list(q.guesses),extra:list(q.extra),cannot:q.cannot?str(q.cannot):undefined}});
+  return ok.length?{shots:ok,aspect:d.aspect==='0.5625'?'0.5625':'1.7778'}:{bad:true}
+ }catch{return{bad:true}}}
+if(/^https?:$/.test(location.protocol)){$('link').hidden=false;$('link').onclick=async()=>{if(!shots.length)return;const l=shotLink();
+ try{await navigator.clipboard.writeText(l);$('status').textContent='Link copied'}catch{prompt('Copy this link',l)}}}
+addEventListener('hashchange',()=>location.reload());
+const view=window.CREW||fromLink();
+if(view&&view.bad){document.body.classList.add('crew');$('crew').append(mk('h1','','This link is incomplete'),mk('p','','Ask the editor to copy and send it again.'))}
+else if(view){document.title='Shots to film';$('aspect').value=view.aspect;openCrew(view.shots,false)}
+else{size($('cam'),720);make()}
+</script>
+</body>
+</html>

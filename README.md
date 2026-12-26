@@ -6,6 +6,7 @@ Describe a shot by voice or text and see the camera move with stick figures. Nat
 - **Engine/** reads descriptions, calculates the camera, saves projects and makes videos.
 - **Views/** has the screens and drawings.
 - **Tests/** compares the Swift engine with the browser prototype's results.
+- **clickable-design/** has the new look, D.Raft, as a page for the browser. The app doesn't use it yet.
 - **project.yml** is turned into an Xcode project by [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 Requires iOS 17 or later.
