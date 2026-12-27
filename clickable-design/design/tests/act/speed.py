@@ -1,0 +1,3 @@
+"""speed.py S : ms per call of the main parts, on three typical sentences."""
+import sys,json;S=sys.argv[1];sys.path.insert(0,S+'/walk');from edge import run
+print(run('iphone-design.html',r"""const L=['a man walks through the rain and looks at his phone','continous shot of person from different angles','start wide, push in to her face as she turns around'];const t=(f,n=300)=>{const a=performance.now();for(let i=0;i<n;i++)f(L[i%3]+' '+i);return +((performance.now()-a)/n).toFixed(3)};const s=toShot(L[1]),a=performance.now();for(let i=0;i<2000;i++)camera(s,i/2000);const c=(performance.now()-a)/2000;return JSON.stringify({terms:t(x=>terms(x)),read:t(x=>read(x)),toShot:t(x=>toShot(x)),undrawn:t(x=>undrawn(x),60),camera:c})"""))

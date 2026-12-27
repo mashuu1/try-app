@@ -1,0 +1,2 @@
+import sys,json;S=sys.argv[1];sys.path.insert(0,S+'/walk');from edge import run
+print(run('iphone-design.html',"const L=%s.map(t=>toShot(t));const T=(n,f)=>{const a=performance.now();for(let k=0;k<3;k++)L.forEach(f);return n+' '+((performance.now()-a)/3/L.length).toFixed(2)+' ms'};return[T('feeling',s=>feeling(s)),T('analyze',s=>analyze(s)),T('suggest',s=>suggest(s)),T('toShot',s=>toShot(s.text)),T('chosen',s=>read(s.text))].join(', ')"%json.dumps([l.strip() for l in open(S+'/act/corpus12.txt',encoding='utf-8')][:40])))

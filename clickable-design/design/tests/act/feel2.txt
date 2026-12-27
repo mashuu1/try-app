@@ -1,0 +1,60 @@
+Powerful|A general inspects his troops
+Powerful|The CEO enters the meeting room and everyone stands up
+Powerful|A champion lifts the trophy
+Powerful|The villain laughs on his balcony
+Powerful|A giant robot stands over the city
+Small|A tiny girl looks up at a huge door
+Small|He begs for mercy
+Small|The student stands in front of the angry principal
+Small|A beggar sits on the sidewalk as people pass
+Close|They share a blanket and look at each other
+Close|He brushes the hair from her face
+Close|A grandmother hugs her grandson
+Close|Slow dance at the wedding
+Close|She leans on his shoulder
+Sad|He breaks down in tears in the shower
+Sad|A widow puts flowers on a grave
+Sad|She packs his things after the funeral
+Sad|The boy buries his dog
+Sad|A nurse tells him the bad news
+Alone|One man walks through an empty city
+Alone|She sits at a table for two but nobody is there
+Alone|An old man feeds pigeons by himself
+Alone|An astronaut drifts in space alone
+Tense|Someone turns the door handle slowly
+Tense|She holds her breath in the closet
+Tense|A sniper waits on the roof
+Tense|The phone rings in a dark house
+Tense|A kid sneaks past the sleeping guard
+Tense|The lights go out and she screams
+Uneasy|He sees two of himself in the mirror
+Uneasy|Everything spins as she faints
+Uneasy|A man talks to people who are not there, he is going insane
+Uneasy|He stares at the camera with a creepy smile
+Urgent|A mother rushes her child to the emergency room
+Urgent|The bike messenger races through traffic
+Urgent|Soldiers run through explosions
+Urgent|He jumps off the train to escape
+Urgent|A car chase on the highway
+Mysterious|A shadow moves behind the curtain
+Mysterious|She finds a map in an old book, a secret
+Mysterious|A man in a mask hands her an envelope
+Mysterious|A ghost appears at the end of the corridor
+Joyful|Kids run through a sprinkler laughing
+Joyful|A dog jumps up to greet the soldier coming home
+Joyful|Everybody cheers as the ball goes in
+Joyful|A bride dances with her friends
+Joyful|She opens the letter and jumps with joy
+Calm|A boat floats on a quiet lake
+Calm|He drinks coffee and watches the sunrise
+Calm|A baby sleeps in a crib
+Calm|She waters the plants in the morning
+Calm|Snow falls on a silent village
+Funny|A man slips and his pie lands on his face
+Funny|A cat falls off the table
+Funny|Two men get stuck in a door, comedy
+None|A man ties his shoes
+None|A woman types on a computer
+None|Close-up of a cup on a table
+None|A bus stops at the corner
+None|A chef cuts onions

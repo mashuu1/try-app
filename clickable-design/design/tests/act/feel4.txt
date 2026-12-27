@@ -1,0 +1,54 @@
+Amazed|A boy sees the ocean for the first time
+Amazed|A girl looks up at the fireworks
+Amazed|Scientists discover a dinosaur in the ice
+Amazed|A couple stares up at the northern lights
+Amazed|A farmer looks up at a spaceship
+Amazed|Kids gasp at a magic trick
+Amazed|An astronaut sees Earth from the window
+Amazed|A child touches snow for the first time
+Real|A documentary interview with a fisherman
+Real|Street food vendor cooks noodles at a night market
+Real|A worker talks about his day at the factory
+Real|Behind the scenes of a wedding photographer
+Real|A vlogger talks to the camera in her bedroom
+Real|A news reporter stands in front of a flood
+Real|Everyday life of a farmer
+Real|A refugee tells her story
+Powerful|A queen sits on her throne
+Powerful|A general salutes his army
+Powerful|A superhero lands on a rooftop
+Small|A tiny figure stands before a giant statue
+Small|A child gets scolded by a teacher
+Small|A man kneels in front of the king
+Sad|A widow stands at a grave
+Sad|A boy buries his dog
+Sad|An old man looks at an empty chair
+Sad|She reads the goodbye letter and cries
+Alone|A man eats alone in an empty restaurant
+Alone|A lonely lighthouse keeper looks at the sea
+Alone|A girl sits by herself on the swings
+Tense|A hacker types while the police break the door
+Tense|Someone hides under the bed as footsteps come closer
+Tense|Two gunslingers face each other
+Tense|A man cuts the red wire of a bomb
+Uneasy|A doll sits in a dark hallway
+Uneasy|A woman wakes up in a strange room
+Uneasy|The lights flicker in an abandoned hospital
+Urgent|A doctor runs down the hospital hallway
+Urgent|A family escapes from a burning house
+Urgent|A thief jumps from roof to roof
+Mysterious|A stranger in a long coat stands in the fog
+Mysterious|A hand opens an old wooden box
+Mysterious|A masked man watches from the shadows
+Joyful|Friends jump into a lake
+Joyful|A team lifts the trophy
+Joyful|A father throws his baby in the air
+Calm|A woman drinks tea by the window
+Calm|A man fishes on a quiet lake
+Calm|An old couple sits on a porch at sunset
+Funny|A man slips on a banana peel
+Funny|A cat knocks over a vase and walks away
+Funny|A waiter trips and drops the cake
+Close|A mother kisses her baby goodnight
+Close|Two lovers whisper in bed
+Close|A couple dances slowly in the kitchen

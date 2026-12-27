@@ -1,0 +1,72 @@
+Powerful|A knight raises his sword on a hill
+Powerful|The president walks to the podium
+Powerful|A superhero lands on a rooftop
+Powerful|The boss stares down at his workers
+Powerful|A boxer raises both fists after the match
+Powerful|A queen walks past her soldiers
+Small|A boy is bullied by three older kids
+Small|A prisoner kneels in front of the guards
+Small|A lost child in a huge station
+Small|A worker gets yelled at by the boss
+Small|A defeated fighter lies on the floor
+Close|A mother hugs her son
+Close|She touches his cheek
+Close|Two lovers whisper in bed
+Close|A father kisses his baby on the forehead
+Close|A couple holds hands under the table
+Close|He proposes to her on a bridge
+Sad|A man cries at a grave
+Sad|She reads a letter and tears run down her face
+Sad|A family stands around a coffin
+Sad|An old man looks at a photo of his dead wife
+Sad|She says goodbye at the airport
+Alone|A man eats dinner alone
+Alone|An empty swing moves in the wind
+Alone|A woman sits by herself in a big theater
+Alone|A stranded sailor on an island
+Alone|A boy waits at school but nobody comes
+Tense|A woman hears footsteps behind her
+Tense|A man holds a gun to the driver
+Tense|A burglar breaks in while she sleeps
+Tense|Two people argue in a car
+Tense|A girl walks down a dark hallway
+Tense|He hides behind the door holding his breath
+Tense|The bomb timer counts down
+Tense|A man interrogates a suspect
+Uneasy|A drunk man stumbles through a party
+Uneasy|She realizes the man in the photo is her father
+Uneasy|He wakes up from a nightmare
+Uneasy|A dizzy woman holds on to the wall
+Uneasy|The doll in the corner looks strange
+Urgent|A cop chases a thief through a market
+Urgent|She runs for the train
+Urgent|Two men fight in a bar
+Urgent|A car speeds away from an explosion
+Urgent|Doctors rush a patient through the hospital
+Urgent|They escape from a burning house
+Mysterious|A hooded figure stands at the gate
+Mysterious|A detective looks at a wall of clues
+Mysterious|A stranger watches from across the street
+Mysterious|A masked woman enters the ballroom
+Mysterious|He opens a secret door
+Joyful|Kids jump into a pool
+Joyful|Friends laugh around a campfire
+Joyful|A girl dances in the rain
+Joyful|A team celebrates the goal
+Joyful|She spins around in a field of flowers, happy
+Joyful|A child blows out birthday candles
+Calm|A man fishes on a lake at sunrise
+Calm|A woman reads by the window
+Calm|A cat sleeps on a sofa
+Calm|A monk meditates in a garden
+Calm|An old couple drinks tea on the porch
+Funny|A clown slips on a banana
+Funny|A clumsy waiter drops all the plates
+Funny|A dog steals the sausage, comedy style
+Funny|He bumps into a glass door
+None|A man opens a laptop
+None|A car drives on a road
+None|Wide shot of a city street
+None|A woman pours coffee
+None|A teacher writes on the board
+None|Two people talk at a table

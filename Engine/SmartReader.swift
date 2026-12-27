@@ -34,7 +34,7 @@ struct SmartReading {
     var side: String
     @Guide(description: "Words copied from the description that say what the person does, or empty")
     var actionWords: String
-    @Guide(description: "What the person does", .anyOf(["not stated", "stands", "walks in", "walks forward", "walks toward camera", "walks away", "runs in", "runs forward", "runs toward camera", "runs away", "turns around", "sits", "waves", "jumps", "something else"]))
+    @Guide(description: "What the person does", .anyOf(["not stated", "stands", "walks in", "walks forward", "walks toward camera", "walks away", "runs in", "runs forward", "runs toward camera", "runs away", "turns around", "sits", "stands up", "kneels", "lies down", "falls", "waves", "jumps", "dances", "points", "looks up", "looks down", "laughs", "cries", "talks", "drinks", "eats", "reads", "writes", "sleeps", "something else"]))
     var action: String
     @Guide(description: "Words copied from the description that say who is in the shot, or empty")
     var peopleWords: String
@@ -63,9 +63,8 @@ struct SmartPart {
 }
 #endif
 
-/// The model's answer in plain values, so everything after it can be tested without the model.
-struct SmartAnswer: Decodable {
-    static let other = "something else"
+/// The model's answer in plain values. The drawing rules decide what of it counts (design/iphone/smart.js), so that part is tested without the model.
+struct SmartAnswer: Codable {
     var moveWords = "", move = ""
     var speedWords = "", speed = ""
     var feelWords = "", feel = ""
@@ -122,13 +121,14 @@ enum SmartReader {
     /// The model is loaded for this session, so it has to stay around.
     @MainActor private static var warm: AnyObject?
 
-    static func read(_ text: String, changing shot: Shot? = nil) async -> SmartAnswer? {
+    /// `shot` describes the shot as it is now, when the words change one.
+    static func read(_ text: String, changing shot: String? = nil) async -> SmartAnswer? {
         #if canImport(FoundationModels)
         guard #available(iOS 26.0, *), isAvailable else { return nil }
         var rules = readingRules, prompt = "The shot: " + forModel(text)
         if let shot {
             rules += "\n\n" + changeRules
-            prompt = "The shot now: \(shot.summary)\nThe change: " + forModel(text)
+            prompt = "The shot now: \(shot)\nThe change: " + forModel(text)
         }
         let session = LanguageModelSession(instructions: rules)
         // Greedy means the same words always give the same shot.
@@ -150,8 +150,8 @@ enum SmartReader {
         #endif
     }
 
-    /// Positions of the clauses that start a new shot.
-    static func cuts(in clauses: [String]) async -> Set<Int>? {
+    /// Positions of the parts that start a new shot.
+    static func cuts(in clauses: [String]) async -> [Int]? {
         #if canImport(FoundationModels)
         guard #available(iOS 26.0, *), isAvailable else { return nil }
         var found: Set<Int> = [], first = 0
@@ -167,7 +167,7 @@ enum SmartReader {
             }
             first += 15
         }
-        return found
+        return found.sorted()
         #else
         return nil
         #endif

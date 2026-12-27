@@ -8,8 +8,6 @@ def sub(a,b):
     global engine
     assert a in engine,a; engine=engine.replace(a,b)
 for a,b in [("'#bcdcec'","'#d9d9d9'"),("'#8fa0aa'","'#a6a6a6'"),("'#22282d'","'#161616'"),("'#7a4a2b'","'#8a8a8a'"),("'#d8ebf4'","'#e9e9e9'"),("'#2f86b5'","'#161616'"),("'#c93a2b'","RED"),("'rgba(201,58,43,.13)'","RED+'24'"),("'#5b6770'","'#666'"),('13px "Segoe UI",sans-serif','500 13px Allo,sans-serif')]: sub(a,b)
-# The person who greets you in the introduction smiles; everyone else keeps the neutral storyboard face.
-sub("line(W3(-.04,1.565+dy,.115),W3(.04,1.565+dy,.115),col,.012)","(s.smile?[[-.055,1.585],[-.03,1.556],[.03,1.556],[.055,1.585]]:[[-.04,1.565],[.04,1.565]]).forEach((q,i,m)=>i&&line(W3(m[i-1][0],m[i-1][1]+dy,.115),W3(q[0],q[1]+dy,.115),col,.012))")
 def gear(teeth=8,ro=10.4,ri=7.9,hole=3.3):
     p=[]
     for i in range(teeth):
@@ -43,6 +41,8 @@ ICONS={
  'tall':'<path fill-rule="evenodd" d="M18 4.900v14.200a3.200 3.200 0 0 1-3.200 3.200H9.200A3.200 3.200 0 0 1 6 19.100V4.900a3.200 3.200 0 0 1 3.200-3.200h5.600A3.200 3.200 0 0 1 18 4.900ZM14.300 5a.8.8 0 0 0-.8-.8h-3a.8.8 0 0 0 0 1.600h3a.8.8 0 0 0 .8-.8Z"/>',
  'arrow':f'<path {J}"1.800" d="M3 9.900h10V6.100L20.900 12 13 17.900v-3.800H3Z"/>',
  'replay':f'<path fill="none" stroke="currentColor" stroke-width="2.700" stroke-linecap="round" d="M6.400 6.600A8 8 0 1 1 4.150 13.550"/><path {J}"1.400" d="M3.400 3.300v6.600H10Z"/>',
+ 'bulb':'<path d="M12 1.900a7.200 7.200 0 0 0-4.300 12.980c.65.5 1.050 1.150 1.150 1.920h6.300c.1-.77.5-1.420 1.150-1.920A7.200 7.200 0 0 0 12 1.900Z"/><path d="M9 18.300h6v.9a3 3 0 0 1-6 0Z"/>',
+ 'close':'<path d="M5.400 7.800 7.800 5.400 12 9.600l4.200-4.200 2.400 2.400-4.200 4.200 4.200 4.200-2.400 2.400-4.200-4.200-4.200 4.200-2.400-2.400L9.600 12Z"/>',
  'trash':'<path d="M9.300 2.500h5.400l.9 1.800h4.100a1.100 1.100 0 0 1 0 2.200H4.300a1.100 1.100 0 0 1 0-2.200h4.100Z"/><path fill-rule="evenodd" d="M5.300 8h13.400l-.8 11.200a2.500 2.500 0 0 1-2.500 2.300H8.600a2.500 2.500 0 0 1-2.500-2.300ZM9.200 10.500l.4 8h1.700l-.3-8Zm3.800 0-.3 8h1.700l.4-8Z"/>',
 }
 def svg(body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">{body}</svg>'
@@ -65,7 +65,7 @@ def face(name,file,weight):
     data=base64.b64encode(open(os.path.join(here,'fonts',file),'rb').read()).decode()
     return f'@font-face{{font-family:"{name}";src:url(data:font/woff2;base64,{data}) format("woff2");font-weight:{weight};font-display:block}}'
 page=page.replace('/*FONT*/',face('Allo','AlloVariable.woff2','100 900')+'\n'+face('Allo Oblique','Allo-Oblique.woff2','400'))
-page=page.replace('/*ICONS*/','const ICONS='+json.dumps({n:svg(b).replace('<svg ','<svg aria-hidden="true" ') for n,b in ICONS.items()})+';').replace('/*ENGINE*/',engine)
+page=page.replace('/*ICONS*/','const ICONS='+json.dumps({n:svg(b).replace('<svg ','<svg aria-hidden="true" ') for n,b in ICONS.items()})+';').replace('/*ENGINE*/',engine).replace('/*ADVISER*/',open(os.path.join(here,'adviser.js'),encoding='utf-8').read())
 page=page.replace('/*LOGO*/','const APPICON='+json.dumps(ICON.replace('<svg ','<svg aria-hidden="true" '))+',CAMERA='+json.dumps(CAMERA)+';')
 # The name as the user chose it: "Afloat, refined" from text-logos.py, cut close to its edges. Black parts follow the text color.
 WORDMARK=open(os.path.join(here,'text-logos','2-afloat-refined-light.svg'),encoding='utf-8').read().strip()
@@ -80,7 +80,7 @@ WORD=[letter('<circle cx="103.8" cy="107" r="12.5"/>',91.3,0),letter(stick(R1+R2
  letter(stick(f'{f1}M{left} {y}H350'),float(left)-10.5),letter(stick(f'{t1}M345 {y}H{right}'),334.5)] # f and t each bring half of the bar they share
 page=page.replace('/*WORDMARK*/','const WORDMARK='+json.dumps(WORDMARK)+',WORD='+json.dumps(WORD)+'; // WORD: each letter for the opening, and where it stands')
 page=page.replace('ICON_URL','data:image/svg+xml;base64,'+base64.b64encode(ICON.encode()).decode())
-assert not re.search(r'/\*(FONT|ICONS|ENGINE|LOGO|WORDMARK)\*/|ICON_URL',page),'a placeholder was not filled in'
+assert not re.search(r'/\*(FONT|ICONS|ENGINE|ADVISER|LOGO|WORDMARK)\*/|ICON_URL',page),'a placeholder was not filled in'
 import time;page=page.replace('</html>',time.strftime('</html>\n<!-- Built %Y-%m-%d %H:%M:%S -->'))
 open(os.path.join(here,'..','iphone-design.html'),'w',encoding='utf-8',newline='\n').write(page)
 print('built',len(page))

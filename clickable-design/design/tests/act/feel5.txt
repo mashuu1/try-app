@@ -1,0 +1,57 @@
+Amazed|A diver swims next to a blue whale
+Amazed|A kid opens the curtain and sees a rainbow
+Amazed|Tourists stand under a massive waterfall
+Amazed|A girl walks into a room full of floating lights
+Amazed|An old man holds his grandson for the first time
+Real|A fisherman explains how he fixes his nets
+Real|A baker prepares bread at 4 am
+Real|Hidden camera of people in a subway
+Real|A nurse tells what happened that night
+Real|Students protest in front of the parliament
+Powerful|A CEO walks into the meeting and everyone goes silent
+Powerful|A captain gives orders on the ship
+Powerful|A bull stands in the middle of the road
+Powerful|A dictator speaks to a crowd
+Small|A new student stands in front of the class
+Small|A boy hides behind his mother
+Small|An employee gets fired
+Small|A homeless man asks for money
+Sad|A dog waits at the station for its owner
+Sad|She deletes his number
+Sad|A soldier looks at a photo of his family
+Sad|A mother packs away baby clothes
+Alone|One person sits in a huge stadium
+Alone|He celebrates his birthday by himself
+Alone|A girl eats lunch alone in the cafeteria
+Tense|A woman walks through a parking garage at night and hears steps
+Tense|A sniper aims at the president
+Tense|The elevator stops and the lights go out
+Tense|A boy tiptoes past a sleeping bear
+Uneasy|A smiling man stands outside the window at night
+Uneasy|All the people in the street stop and stare at her
+Uneasy|The painting's eyes follow her
+Urgent|A man runs to catch the last train
+Urgent|Firefighters break down the door
+Urgent|A mother rushes her son to the hospital
+Urgent|A motorcycle speeds through traffic
+Mysterious|A letter without a name slides under the door
+Mysterious|A woman in a red dress vanishes in the crowd
+Mysterious|A light glows at the end of the tunnel
+Joyful|Kids run through sprinklers
+Joyful|A couple dances in the rain
+Joyful|The team pours water on the coach
+Joyful|A girl blows out the candles on her cake
+Calm|Rain falls on a window
+Calm|A man paints a landscape
+Calm|A cat naps in the sun
+Calm|She floats in the pool
+Funny|A man walks into a glass door
+Funny|A dog steals a sandwich
+Funny|A grandma dances to heavy metal
+Funny|His pants fall down during the speech
+Close|A father braids his daughter's hair
+Close|He puts his jacket around her shoulders
+Close|Two old friends sit close together on a bench
+None|A man opens a laptop
+None|A woman parks the car
+None|A person pours water into a glass

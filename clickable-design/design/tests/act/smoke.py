@@ -1,0 +1,3 @@
+import sys;S=sys.argv[1];sys.path.insert(0,S+'/walk');from edge import run
+js="return ['close-up as she smiles','she walks in, then sits down and cries','he runs, then falls','push in as she laughs','wide shot, she waves','medium shot, he looks at his phone','She sits by the window. She drinks coffee and smiles.'].map(t=>{const s=toShot(t);const c=document.createElement('canvas');c.width=480;c.height=270;for(const u of[0,.3,.6,1])draw(c.getContext('2d'),480,270,s,u);return[t,s.action,told(s),s.dur,SIZES[s.from]+'>'+SIZES[s.to],JSON.stringify(s.steps||null),leftOut(s)]})"
+for r in run('iphone-design.html',js,'',2500):print(' | '.join(map(str,r)))

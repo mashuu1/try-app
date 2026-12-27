@@ -1,0 +1,60 @@
+Amazed|A boy lies on the grass and watches a meteor shower
+Amazed|Workers find a golden statue in the sand
+Amazed|A woman sees her house painted for the first time
+Amazed|The curtain rises and the whole city appears below
+Real|A street sweeper starts his shift before sunrise
+Real|An old shoemaker works in his small shop
+Real|A teenager explains why she left school
+Real|Passengers wait on a crowded platform
+Powerful|A wrestler lifts his opponent above his head
+Powerful|A pilot walks away from the burning plane without looking back
+Powerful|A lawyer slams the evidence on the table
+Powerful|The queen enters and everybody kneels
+Small|A boy looks up at three bigger kids
+Small|A woman gets lost in a crowd of businessmen
+Small|A clerk drops his papers in front of the director
+Small|A prisoner looks through the bars
+Sad|A boy waits on the steps but his father does not come
+Sad|A woman folds her dead husband's shirts
+Sad|A player sits on the ground after losing the final
+Sad|He throws the wedding photo in the trash
+Alone|A man sits in the last row of an empty cinema
+Alone|A girl watches other kids play from the window
+Alone|A trucker drives through the night
+Alone|An astronaut floats away from the station
+Tense|A babysitter hears the door open downstairs
+Tense|A spy copies files while someone walks down the hall
+Tense|A climber's rope starts to tear
+Tense|Two chess players stare at each other
+Uneasy|A woman's shadow moves without her
+Uneasy|A man talks to an empty chair and laughs
+Uneasy|Every clock in the room shows a different time
+Uneasy|A child hums in an abandoned playground
+Urgent|A woman in labor sits in a taxi stuck in traffic
+Urgent|Soldiers run across the open field under fire
+Urgent|A boy cycles as fast as he can to warn the village
+Urgent|The dam breaks and people run uphill
+Mysterious|A man finds a door that was not there yesterday
+Mysterious|Someone left a black feather on her pillow
+Mysterious|A woman follows a cat into a narrow alley
+Mysterious|A phone booth rings in the desert
+Joyful|Children chase soap bubbles in the park
+Joyful|Two friends sing loudly in the car
+Joyful|A dog rolls in the snow
+Joyful|The whole village dances at the harvest festival
+Calm|A monk sweeps the temple yard
+Calm|A boat drifts on still water
+Calm|A woman hangs laundry in the wind
+Calm|Steam rises from a cup of coffee
+Funny|A man fights with a folding chair
+Funny|A businessman gets his tie stuck in the printer
+Funny|A baby puts spaghetti on his head
+Funny|Three men hide behind one thin tree
+Close|An old man feeds soup to his sick wife
+Close|A sister lets her little brother sleep on her shoulder
+Close|They share one pair of headphones
+Close|A girl whispers a secret to her best friend
+None|A man closes a drawer
+None|A woman walks to the bus stop
+None|A cook puts a pot on the stove
+None|A student sharpens a pencil

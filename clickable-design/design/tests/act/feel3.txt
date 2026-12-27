@@ -1,0 +1,52 @@
+Powerful|A warrior stands on top of the wall
+Powerful|The mafia boss lights a cigar
+Powerful|A lion walks toward the camera like a king
+Powerful|A lawyer gives a confident speech
+Small|A weak old man falls in front of the crowd
+Small|The kid is punished in the corner of the classroom
+Small|A mouse in front of a giant cat
+Small|He is trapped in a small cage
+Close|Two sisters embrace after years
+Close|He puts a ring on her finger, a gentle moment
+Close|A romantic dinner with candles
+Close|She whispers in his ear
+Sad|A father weeps at the hospital bed
+Sad|Heartbroken girl sits in the rain
+Sad|A soldier says goodbye to his family
+Sad|A woman mourns by the sea
+Alone|A lonely man on a park bench
+Alone|A single chair in an empty room
+Alone|Abandoned house on a hill
+Alone|She wanders the deserted beach
+Tense|A killer walks up the stairs
+Tense|Two cowboys stare at each other before the duel
+Tense|A diver sees a shark coming, scared
+Tense|She creeps down to the basement with a knife
+Tense|He opens the box nervously
+Uneasy|She feels dizzy and the room turns
+Uneasy|A confused man in a white room
+Uneasy|He goes mad in his cell
+Uneasy|Her face when she is shocked by the news
+Urgent|Police raid a house
+Urgent|He hurries through the airport, late for his flight
+Urgent|A wild fight in the kitchen
+Urgent|The hero escapes the burning building
+Mysterious|A cloaked stranger enters the tavern
+Mysterious|Fog covers the graveyard, someone unknown walks in
+Mysterious|A spy swaps a suitcase
+Mysterious|A secret room behind the bookshelf
+Joyful|A happy family has a picnic
+Joyful|Two friends celebrate their win
+Joyful|A boy laughs on a roller coaster
+Joyful|People dance at a street party
+Calm|A peaceful morning at the farm
+Calm|She meditates on the beach
+Calm|A man relaxes in a hammock
+Calm|A quiet library
+Funny|A silly dance in the office
+Funny|He trips over the dog and falls in the cake, funny
+Funny|A joke goes wrong at dinner
+None|A man parks his car
+None|A woman reads a menu and orders
+None|Close-up of hands typing
+None|A train arrives at the station

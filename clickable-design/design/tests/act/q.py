@@ -1,0 +1,2 @@
+import sys,json;S=sys.argv[1];sys.path.insert(0,S+'/walk');from edge import run
+print(run('iphone-design.html',"const o=[];for(const t of ['Left side, a man runs from a killer','Right side, a man runs from a killer','Left side of a man running','Over her shoulder we see the laptop screen']){const s=toShot(t);const a=JSON.stringify(s);change(s,'low angle');o.push(t,a,JSON.stringify(s))}return o.join('\\n')"))

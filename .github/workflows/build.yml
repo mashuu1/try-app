@@ -15,15 +15,29 @@ jobs:
         # Two Mac types, so one busy queue doesn't block the build.
         mac: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Create the Xcode project
         run: |
-          brew install xcodegen
+          mkdir -p out
+          brew install xcodegen || {
+            curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q /tmp/xcodegen.zip -d /tmp
+            export PATH="/tmp/xcodegen/bin:$PATH"
+          }
           xcodegen generate
+      - name: Compile
+        id: compile
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project DRaft.xcodeproj -scheme DRaft \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS="$(uname -m)" \
+            CODE_SIGNING_ALLOWED=NO | tee out/1-compile.txt | grep -E "error:|\*\*" || exit 1
       - name: Choose a simulator
         run: |
+          # The keyboard on the screen, as on a real iPhone
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           ID=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']
@@ -32,47 +46,67 @@ jobs:
           echo "SIM=$ID" >> "$GITHUB_ENV"
           xcrun simctl boot "$ID" || true
           xcrun simctl bootstatus "$ID" -b
-      - name: Test
+      - name: Test the rules and drawings
         run: |
           set -o pipefail
-          mkdir -p out
-          xcodebuild test -project ShotVisualizer.xcodeproj -scheme ShotVisualizer \
+          xcodebuild test-without-building -project DRaft.xcodeproj -scheme DRaft -only-testing:DRaftTests \
             -destination "id=$SIM" -derivedDataPath build -resultBundlePath out/tests.xcresult \
-            CODE_SIGNING_ALLOWED=NO | tee out/test-log.txt | grep -E "error:|warning: unre|Test Case|\*\*|failed" || exit 1
-      - name: Take screenshots
-        if: ${{ !cancelled() }}
-        run: |
-          xcrun simctl install "$SIM" build/Build/Products/Debug-iphonesimulator/ShotVisualizer.app
-          for look in light dark; do
-            xcrun simctl ui "$SIM" appearance $look
-            xcrun simctl terminate "$SIM" app.shotvisualizer.prototype || true
-            xcrun simctl launch "$SIM" app.shotvisualizer.prototype -demo
-            sleep 6
-            xcrun simctl io "$SIM" screenshot out/screen-$look.png
-          done
-          xcrun simctl ui "$SIM" appearance light
-          for screen in list describe send; do
-            xcrun simctl terminate "$SIM" app.shotvisualizer.prototype || true
-            xcrun simctl launch "$SIM" app.shotvisualizer.prototype -demo -screen $screen
-            if [ $screen = send ]; then sleep 40; else sleep 5; fi
-            xcrun simctl io "$SIM" screenshot out/screen-$screen.png
-          done
-          xcrun xcresulttool export attachments --path out/tests.xcresult --output-path out/attachments || true
-      - name: Build for iPhone
-        if: ${{ !cancelled() }}
+            CODE_SIGNING_ALLOWED=NO | tee out/2-tests.txt | grep -E "error:|picture |speed: |Test Case|\*\*" || exit 1
+      - name: Use every screen once
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: |
           set -o pipefail
-          xcodebuild build -project ShotVisualizer.xcodeproj -scheme ShotVisualizer -configuration Release \
-            -destination "generic/platform=iOS" -derivedDataPath build-device \
-            CODE_SIGNING_ALLOWED=NO | tee out/build-log.txt | grep -E "error:|\*\*" || exit 1
-          mkdir Payload
-          cp -R build-device/Build/Products/Release-iphoneos/ShotVisualizer.app Payload/
-          zip -qry ShotVisualizer.ipa Payload
-      - name: Show what went wrong
-        if: failure()
+          xcodebuild test-without-building -project DRaft.xcodeproj -scheme DRaft -only-testing:DRaftUITests \
+            -destination "id=$SIM" -derivedDataPath build -resultBundlePath out/walk.xcresult \
+            CODE_SIGNING_ALLOWED=NO | tee out/3-walk.txt | grep -E "error:|Test Case|\*\*" || exit 1
+      - name: Take screenshots
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: |
-          grep -hE "error:|: error|Assertion Failure|Fatal error" out/*.txt | sort -u | head -60 | cut -c1-400 > out/problems.txt || true
-          echo "::error title=Build problems::$(awk '{gsub(/%/,"%25"); printf "%s%%0A",$0}' out/problems.txt)"
+          APP=app.draft.prototype
+          xcrun simctl install "$SIM" build/Build/Products/Debug-iphonesimulator/DRaft.app
+          shoot() {
+            xcrun simctl terminate "$SIM" $APP || true
+            xcrun simctl launch "$SIM" $APP -demo -screen $1
+            sleep $3
+            xcrun simctl io "$SIM" screenshot out/screen-$2.png
+          }
+          xcrun simctl ui "$SIM" appearance light
+          for screen in opening welcome name role shape projects naming board shot tips describe settings; do shoot $screen $screen 6; done
+          shoot send send 60
+          xcrun simctl ui "$SIM" appearance dark
+          for screen in opening projects board shot describe settings; do shoot $screen $screen-dark 6; done
+          for part in tests walk; do xcrun xcresulttool export attachments --path out/$part.xcresult --output-path out/$part-pictures || true; done
+      - name: Build for iPhone
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild build -project DRaft.xcodeproj -scheme DRaft -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO | tee out/4-iphone.txt | grep -E "error:|\*\*" || exit 1
+          mkdir Payload
+          cp -R build-device/Build/Products/Release-iphoneos/DRaft.app Payload/
+          zip -qry DRaft.ipa Payload
+      - name: Show what went wrong
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY'
+          import glob, re
+          def show(kind, title, lines):
+              text = "\n".join(lines)
+              for i in range(0, min(len(text), 24000), 3400):
+                  part = text[i:i + 3400].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                  print(f"::{kind} title={title} {i // 3400 + 1}::{part}")
+          problems, seen, facts = [], set(), []
+          for name in sorted(glob.glob("out/*.txt")):
+              for line in open(name, errors="replace"):
+                  line = line.strip().replace("/Users/runner/work/try-app/try-app/", "")
+                  if re.search(r"error:|: error|Assertion Failure|Fatal error|crashed", line) and line not in seen:
+                      seen.add(line); problems.append(line[:900])
+                  elif line.startswith("speed: "):
+                      facts.append(line)
+          if problems: show("error", "Build problems", problems[:80])
+          if facts: show("notice", "Speed", facts)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,5 +116,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: ShotVisualizer-iPhone-app-${{ matrix.mac }}
-          path: ShotVisualizer.ipa
+          name: DRaft-iPhone-app-${{ matrix.mac }}
+          path: DRaft.ipa

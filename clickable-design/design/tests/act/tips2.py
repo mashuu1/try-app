@@ -1,0 +1,30 @@
+p='design/adviser.js';s=open(p,encoding='utf-8').read()
+def sub(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:170]);s=s.replace(a,b)
+sub("pushTo:{name:'Slow push in',say:'slow push in',","pushTo:{name:'Slow push in',say:s=>s.to>2?'slow push in':'slow push in to a medium shot',")
+sub("take:{name:'One take',say:'one take, slow push in'","take:{name:'One take',say:s=>s.to>3?'one take, slow push in':'one take, slow push in to a close-up'")
+sub("hold:{name:'Still camera',","hold:{name:s=>moves(s)||s.style==='handheld'?'Still camera':'Hold it longer',")
+sub("return{key,name:t.name,say,next}}","return{key,name:typeof t.name==='function'?t.name(s):t.name,say,next}}")
+sub("out.some(o=>o.key===k||o.name===TIPS[k].name)","out.some(o=>o.key===k||TIPS[o.key].on===TIPS[k].on&&TIPS[k].on!=='film'&&o.against)")
+sub(".sort((a,b)=>b[0]-a[0]).slice(0,most)",".sort((a,b)=>b[0]-a[0]).filter((x,i)=>x[0]>1||i<2).slice(0,most)")
+sub(" const line=s=>!someone(s)?0:s.people===2&&!s.path?({front:1,'over the shoulder':1,behind:-1})[s.side]||0:walks(s)&&!s.path?({'right side':1,'left side':-1})[s.side]||0:0;",
+    " const line=s=>!someone(s)||s.path?0:walks(s)?({'right side':1,'left side':-1})[s.side]||0:s.people===2?({front:1,'over the shoulder':1,behind:-1})[s.side]||0:0;")
+sub("b.people===2?`In shots","!walks(b)?`In shots")
+# the feelings
+sub("['Free',","['Joyful',");sub("Free:/dances","Joyful:/dances")
+sub("|kid(?:napped)|","|kidnapped|");sub("|late|fight","|late for|fight");sub("|runs? (?:away|from|for)|police)","|runs? (?:away|from|for)|sprint\\w*|ambulance)")
+sub("|footsteps|intruder|","|footsteps|intruder|dark(?:ness)?|argu\\w*|angry|angrily|furious\\w*|yells?|yelling|shout\\w*|scream\\w*|interrogat\\w*|breaks? in|followed|")
+sub("|mother and|intimate|","|mother and|father and|intimate|cuddl\\w*|cheek|forehead|reunit\\w*|")
+sub("half:'What stays in the dark worries us most.'},{}]","half:'What stays in the dark worries us most.',shoulder:'We stand behind one of them, so we take their side.'},{}]")
+sub("|dies|dying|sorrow)","|dies|dying|sorrow|grave\\w*|cemetery|coffin)")
+sub("|stranded|homeless)","|stranded|homeless|no one)")
+sub("|psycho\\w*|","|psycho\\w*|spins|trippy|vertigo|");sub("|fog(?:gy)?|cloak)","|fog(?:gy)?|cloak|unseen|investigat\\w*)")
+sub("|summer|beach|mountain)","|summer|cheer\\w*|birthday|sings?|singing)")
+sub("|rests?|resting|serene|gentle)","|rests?|resting|serene|gentle|lake|garden|stargaz\\w*|nap)")
+sub("|falls? off|pranks?|","|falls? off|falls? over|bumps? into|pranks?|banana|burps?|")
+sub("|warrior|epic)","|warrior|soldier|commands?|commander|president|speech|throne|crown)")
+sub("|orphan)","|orphan|scold\\w*|yelled at|kneels|surrenders?)")
+# laughing at a victim is not a joke, and 'not' turns a word around
+sub(" function feels(s){" if False else "function feels(s){const t=TOLD(s),","function feels(s){const t=TOLD(s).replace(/\\b(?:not|never|isn't|no longer|without) (?:\\w+ )?\\w+/g,' '),")
+open(p,'w',encoding='utf-8',newline='\n').write(s)

@@ -1,0 +1,23 @@
+# Real clicks and keys through every path, each in its own hidden window, three at a time.
+import sys,re,json,base64;S=sys.argv[1];sys.path.insert(0,S+'/walk');from edge import _go
+from concurrent.futures import ThreadPoolExecutor
+pre="const L=[],w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector(s),press=()=>$('action').click(),say=t=>{own.value=t;own.dispatchEvent(new Event('input'))},key=(e,k)=>e.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true})),st=n=>L.push([n,island.classList.contains('on')?'listening: '+heard.textContent:'',card.classList.contains('on')?'card: '+q('#card q').textContent+' / '+q('.kept').textContent:'',projects.map(p=>p.name+' '+p.shots.length).join(', ')]);"
+app="home.hidden=true;$('phone').classList.remove('home');$('intro').hidden=true;step=null;atHome(false);begun=true;S.done=true;S.name='Ana';"
+C={'from the Home Screen':"press();await w(300);st('pressed');await w(1500);st('hearing');await w(2600);st('saved');L.push(['still on Home Screen',!home.hidden,'focus',document.activeElement.id]);q('#card .wide').click();await w(500);st('done');",
+'three presses, three examples':"for(let i=0;i<3;i++){press();await w(4600);st('press '+(i+1))}",
+'undo':"press();say('close up, tilt up. cut to wide shot');hearing();st('saved');q('.undo').click();st('undone');",
+'nothing saved yet':"projects=[];redraw();press();say('wide shot, she waves');key(own,'Enter');st('saved');q('.undo').click();st('undone');press();say('close up');key(own,'Enter');st('again');",
+'stop, escape, second press':"press();await w(1500);q('#island button').click();st('stopped early');q('#card .wide').click();press();await w(60);press();st('two quick presses');press();await w(1500);key(own,'Escape');st('escape');press();say('   ');key(own,'Enter');st('only spaces');",
+'open from the card':"projects[0].shots.length;press();say('low angle, orbit right');hearing();q('.see').click();await w(700);st('opened');L.push([tab,'shot',shot,'home hidden',home.hidden,'intro step',step]);",
+'open from the card, app already set up':app+"press();say('low angle, orbit right');hearing();q('.see').click();await w(200);L.push([tab,'shot',shot,q('.head strong')?.textContent]);press();say('close up');hearing();L.push(['shot page stays',tab,shot,q('.head strong')?.textContent]);go('storyboard',7);L.push([q('.head strong')?.textContent]);q('.undo').click();L.push(['after undo',tab,shot]);",
+'while deleting and typing':app+"go('storyboard');q('[aria-label^=Delete]').click();press();st('alert open');unsure();go('describe');q('#screen textarea').value='wide shot, she';q('#screen textarea').dispatchEvent(new Event('input'));await w(200);press();say('close up');hearing();L.push(['draft kept',q('#screen textarea').value]);",
+'in the onboarding':"home.hidden=true;$('phone').classList.remove('home');atHome(false);intro(1);press();say('close up');hearing();st('saved');q('.see').click();L.push(['step',step,q('#intro h1').textContent]);",
+'arrows off, strange words':app+"S.arrows=false;press();say('<b>flibber</b> & \"gromp\"');hearing();st('saved');L.push([q('#card .note')?.textContent,q('#card q').children.length]);await w(1500);const d=q('#card canvas').getContext('2d').getImageData(0,0,700,390).data;let reds=0;for(let i=0;i<d.length;i+=4)if(d[i]>200&&d[i+1]<90&&d[i+2]<90)reds++;L.push(['red dots drawn',reds]);",
+'sizes':"press();await w(700);const R=e=>{const r=e.getBoundingClientRect(),z=+$('phone').style.zoom||1;return[Math.round(r.width/1),Math.round(r.height/1)]};L.push(['island',R(island)]);hearing();const out=[];for(const sh of['1.7778','0.5625']){projects=[{name:'A very long project name for a wedding film',shape:sh,shots:[]}];open=0;press();say('Start wide, then slowly push in to her face as she turns around and then follow him from behind as he runs through the rain at night');hearing();await w(700);out.push([sh,'own content',R(q('.hold')),'card',R(card)])}L.push(...out);L.push(['zoom',$('phone').style.zoom]);"}
+def case(k):
+    js="\n;(async()=>{let r;try{"+pre+C[k]+"r=L}catch(e){r=String(e.stack||e)}document.documentElement.innerHTML='<body><pre></pre>';document.querySelector('pre').textContent='@@'+btoa(unescape(encodeURIComponent(JSON.stringify(r))))+'@@'})();\n"
+    m=re.search(rb'@@([A-Za-z0-9+/=]+)@@',_go('iphone-design.html','window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16);',js,['--dump-dom','--window-size=880,1010'],17000).stdout);return json.loads(base64.b64decode(m[1])) if m else 'no answer'
+if len(sys.argv)>2:C={k:v for k,v in C.items() if k in sys.argv[2:]}
+with ThreadPoolExecutor(3) as ex:
+    for k,v in zip(C,ex.map(case,C)):
+        print('--',k);[print('  ',x) for x in v] if isinstance(v,list) else print('  ',v)
