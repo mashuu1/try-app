@@ -2,13 +2,39 @@
 
 Describe a shot by voice or text and get a moving stick-figure storyboard, camera move included. No account, no server and no database: everything stays on the iPhone.
 
+## Try it on a Mac
+
+1. Get **Xcode** from the Mac App Store and open it once. When it asks what to download, choose **iOS**. That brings the simulated iPhone.
+2. On this page, click **Code**, then **Download ZIP**. Unzip it.
+3. Double-click **DRaft.xcodeproj**. If the Mac asks whether you trust it, agree.
+4. At the top of the window, next to "DRaft", choose an iPhone, such as "iPhone 18 Pro".
+5. Press the **▶** button. The first time takes a few minutes. Then D.Raft opens in a simulated iPhone.
+
+You don't need an iPhone or an Apple Account for this. The newest Xcode needs a Mac with an Apple chip and macOS 26.6 or later.
+
+### On your own iPhone
+
+1. Connect the iPhone with a cable, unlock it and trust the Mac.
+2. In Xcode, open **Xcode > Settings > Apple Accounts** and add your Apple Account. A free one is enough.
+3. Click the blue **DRaft** line at the top of the file list, then **Signing & Capabilities**. Under **Team**, choose your name.
+4. Choose your iPhone at the top of the window and press **▶**.
+5. The first time, the iPhone wants two things: **Developer Mode** (Settings > Privacy & Security) and trust in your account (Settings > General > VPN & Device Management). Then press **▶** again.
+
+With a free account, the app opens for 7 days. After that, press **▶** again.
+
+### Without Xcode
+
+Open **clickable-design/iphone-design.html** in a browser. It is the design as a page, and it works on any computer.
+
+## What is in here
+
 - **App/** starts the app and holds the icon.
 - **Views/** has the screens, in SwiftUI.
 - **Engine/** draws with Core Graphics, saves projects, listens, makes videos and asks Apple Intelligence.
 - **Resources/raft.js** has the drawing rules: which words mean what, and where every line goes. It is made from the clickable design, so both always draw alike.
 - **Tests/** compares the iPhone's readings and pictures with the design's. **UITests/** uses every screen once.
 - **clickable-design/** has the design as a page for the browser.
-- **project.yml** is turned into an Xcode project by [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+- **DRaft.xcodeproj** is the project for Xcode, and **Info.plist** has the app's name, fonts and permissions. New Swift files in App, Engine and Views belong to the project by themselves. Other new files have to be added to it.
 
 Requires iOS 17 or later.
 
@@ -33,15 +59,7 @@ python design/iphone/build.py
 
 1. Put this folder in a GitHub repository. Its contents, including `.github`, must be at the top level.
 2. Open the repository's **Actions** tab and wait for "Build iPhone app" to finish.
-3. Open the finished run and download a **DRaft-iPhone-app** file (either Mac type works). It contains `DRaft.ipa`, which is not signed yet.
+3. Open the finished run and download **DRaft-iPhone-app**. It contains `DRaft.ipa`, which is not signed yet.
 4. The **test-results** downloads have pictures of every screen and the full logs.
 
 The app must be signed before an iPhone will open it, either by a sideloading tool with a free Apple Account (expires after 7 days) or through TestFlight with the paid Apple Developer Program.
-
-## Build with a Mac
-
-```
-brew install xcodegen
-xcodegen generate
-open DRaft.xcodeproj
-```
