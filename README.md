@@ -34,6 +34,7 @@ Open **clickable-design/iphone-design.html** in a browser. It is the design as a
 - **Resources/raft.js** has the drawing rules: which words mean what, and where every line goes. It is made from the clickable design, so both always draw alike.
 - **Tests/** compares the iPhone's readings and pictures with the design's. **UITests/** uses every screen once.
 - **clickable-design/** has the design as a page for the browser.
+- **AGENTS.md** has the decisions behind the app, for an AI assistant that goes on with the work. Claude finds it through **CLAUDE.md**.
 - **DRaft.xcodeproj** is the project for Xcode, and **Info.plist** has the app's name, fonts and permissions. New Swift files in App, Engine and Views belong to the project by themselves. Other new files have to be added to it.
 
 Requires iOS 17 or later.
