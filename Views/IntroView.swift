@@ -132,7 +132,7 @@ struct IntroView: View {
             soon(from: 3)
         } art: {
             WordsPanel(words: "Full body shot, static, he waves", ratio: value.ratio, height: height)
-                .frame(width: width, height: width / value.ratio)
+                .frame(width: width, height: width / CGFloat(value.ratio))
                 .framed()
                 .frame(width: 172)
         }

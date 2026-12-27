@@ -152,7 +152,7 @@ struct ShotPage: View {
     private func preview(_ project: Project) -> some View {
         let wide = project.shape == .horizontal
         return FilmView(film: projector.film)
-            .aspectRatio(project.shape.ratio, contentMode: .fit)
+            .aspectRatio(CGFloat(project.shape.ratio), contentMode: .fit)
             .frame(maxWidth: wide ? .infinity : 236)
             .frame(maxWidth: .infinity)
             .background(wide ? Color.white : Look.fill)

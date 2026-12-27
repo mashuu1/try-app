@@ -87,7 +87,7 @@ final class EngineTests: XCTestCase {
             if unclear != item.unclear { problems.append("\(item.text): unclear is \(unclear)") }
         }
         for item in all.changes {
-            let plans = await Brain.reader.ask([String].self, "read", [ShotMaker.json([Part(text: item.text)]), 1.7778]) ?? []
+            let plans = await Brain.reader.ask([String].self, "read", [ShotMaker.json([Part(text: item.text, answer: nil)]), 1.7778]) ?? []
             let plan = await Brain.reader.ask("change", [plans.first ?? "", item.change, ShotMaker.json(item.answer), 1.7778]) ?? ""
             if let want = item.part {
                 if let problem = await check(plan, 1.7778, want) { problems.append("\(item.text) + \(item.change): \(problem)") }
@@ -150,8 +150,8 @@ final class EngineTests: XCTestCase {
         let list = try expected().drawings
         var problems: [String] = []
         for item in list {
-            let order = try await order(item.text, item.kind, item.ratio, item.moment, item.arrows, item.width, item.height)
-            guard let sketch = await Brain.pen.numbers(order) else {
+            let wanted = try await order(item.text, item.kind, item.ratio, item.moment, item.arrows, item.width, item.height)
+            guard let sketch = await Brain.pen.numbers(wanted) else {
                 problems.append("\(item.text) (\(item.kind)): no drawing")
                 continue
             }
@@ -168,8 +168,8 @@ final class EngineTests: XCTestCase {
         let list = try expected().pictures
         var problems: [String] = []
         for item in list {
-            let order = try await order(item.text, item.kind, item.ratio, item.moment, item.arrows, item.width, item.height, detail: item.detail)
-            let made = await Brain.pen.picture(order)
+            let wanted = try await order(item.text, item.kind, item.ratio, item.moment, item.arrows, item.width, item.height, detail: item.detail)
+            let made = await Brain.pen.picture(wanted)
             let picture = try XCTUnwrap(made, item.text)
             let want = [UInt8](try XCTUnwrap(Data(base64Encoded: item.green)))
             let got = try EngineTests.squares(of: picture, across: item.across, down: item.down)

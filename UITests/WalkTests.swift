@@ -2,28 +2,29 @@ import XCTest
 
 /// A robot that uses the whole app once, like someone who opens it for the first time.
 final class WalkTests: XCTestCase {
-    private let app = XCUIApplication()
+    @MainActor private var app: XCUIApplication { XCUIApplication() }
 
     override func setUp() {
         continueAfterFailure = false
     }
 
-    private func start(_ screen: String) {
+    @MainActor private func start(_ screen: String) {
+        let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", screen]
         app.launch()
     }
 
-    private func see(_ element: XCUIElement, _ what: String, seconds: TimeInterval = 12) {
+    @MainActor private func see(_ element: XCUIElement, _ what: String, seconds: TimeInterval = 12) {
         XCTAssertTrue(element.waitForExistence(timeout: seconds), "\(what) is missing on this page: " + texts())
     }
 
     /// What the page shows instead, to understand a failure without a picture.
-    private func texts() -> String {
-        let all = app.staticTexts.allElementsBoundByIndex.prefix(14).map(\.label) + app.buttons.allElementsBoundByIndex.prefix(24).map { "[" + $0.label + "]" }
+    @MainActor private func texts() -> String {
+        let all = app.staticTexts.allElementsBoundByIndex.prefix(14).map { $0.label } + app.buttons.allElementsBoundByIndex.prefix(24).map { "[" + $0.label + "]" }
         return all.joined(separator: " | ")
     }
 
-    private func picture(_ name: String) {
+    @MainActor private func picture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -31,7 +32,7 @@ final class WalkTests: XCTestCase {
     }
 
     /// Everything someone has to tap or read must be on the screen, and not cut off at its sides.
-    private func fits(_ elements: [XCUIElement]) {
+    @MainActor private func fits(_ elements: [XCUIElement]) {
         let screen = app.frame
         for element in elements {
             let frame = element.frame
@@ -39,7 +40,7 @@ final class WalkTests: XCTestCase {
         }
     }
 
-    func testFirstMinute() {
+    @MainActor func testFirstMinute() {
         start("opening")
         let opening = app.buttons["D.Raft. Tap to continue"]
         see(opening, "The opening")
@@ -74,7 +75,7 @@ final class WalkTests: XCTestCase {
         picture("6-projects")
     }
 
-    func testMakingAStoryboard() {
+    @MainActor func testMakingAStoryboard() {
         start("projects")
         let bar = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Name your new project'")).firstMatch
         let field = app.textFields["Name your new project"]
@@ -120,7 +121,7 @@ final class WalkTests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Shot 2'")).firstMatch.exists)
     }
 
-    func testSettingsAndSending() {
+    @MainActor func testSettingsAndSending() {
         start("settings")
         let look = app.buttons["Appearance"]
         see(look, "“Appearance”")

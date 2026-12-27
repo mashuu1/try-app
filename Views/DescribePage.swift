@@ -92,7 +92,7 @@ struct DescribePage: View {
     /// First the drawings, then the words that aren’t drawn, and at a real pause Apple Intelligence has a look at what is still open.
     private func read() async {
         guard !adding else { return }
-        let text = store.draft, shape = shape
+        let text = store.draft, shape = self.shape
         try? await Task.sleep(nanoseconds: 120_000_000)
         guard !Task.isCancelled else { return }
         await show(await ShotMaker.shots(from: text, shape: shape), shape)
@@ -126,7 +126,7 @@ struct DescribePage: View {
     }
 
     private func add() {
-        let text = store.draft, shape = shape
+        let text = store.draft, shape = self.shape
         dictation.finish()
         typing = false
         adding = true

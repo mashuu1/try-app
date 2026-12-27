@@ -112,7 +112,7 @@ private struct Board: View {
                 VStack(alignment: .leading, spacing: 9) {
                     RoundedRectangle(cornerRadius: 6)
                         .fill(Look.fill)
-                        .aspectRatio(ratio, contentMode: .fit)
+                        .aspectRatio(CGFloat(ratio), contentMode: .fit)
                         .overlay { Icon("plus", size: 30) }
                     Text("Add a shot").allo(16, 600).multilineTextAlignment(.leading)
                 }
@@ -216,7 +216,7 @@ struct PanelCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Panel(shot, ratio: ratio, arrows: arrows)
-                .aspectRatio(ratio, contentMode: .fit)
+                .aspectRatio(CGFloat(ratio), contentMode: .fit)
                 .framed()
             HStack(alignment: .firstTextBaseline) {
                 Text("\(number)").allo(22, 850, round: 100).foregroundStyle(Look.ink)
