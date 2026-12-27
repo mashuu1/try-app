@@ -5,3 +5,8 @@ out/
 Payload/
 *.ipa
 .DS_Store
+__pycache__/
+clickable-design/design/tests/act/run/
+clickable-design/design/tests/act/lost*.txt
+clickable-design/design/tests/act/all.txt
+clickable-design/design/tests/act/why.txt

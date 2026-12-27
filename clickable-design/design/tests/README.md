@@ -23,3 +23,7 @@ The tools open hidden windows of Microsoft Edge or Google Chrome, never more tha
     python -X utf8 design/tests/iphone/smart.py "$S"         # what Apple Intelligence may decide
     python -X utf8 design/tests/iphone/speed.py "$S" slow    # milliseconds for each question and drawing
     python -X utf8 design/tests/iphone/expected.py "$S"      # writes the app's Tests/expected.json for the tests on GitHub's Macs
+
+## What to expect
+
+On 2026-12-27, `round.sh` ended with 2256/2391. `same.py` found no sentence that is read differently, and eight pictures that differ a little (2 in part 0, 6 in part 1). All eight have writing in them, such as "Text appears on screen".
