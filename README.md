@@ -16,7 +16,7 @@ You don't need an iPhone or an Apple Account for this. The newest Xcode needs a 
 
 1. Connect the iPhone with a cable, unlock it and trust the Mac.
 2. In Xcode, open **Xcode > Settings > Apple Accounts** and add your Apple Account. A free one is enough.
-3. Click the blue **DRaft** line at the top of the file list, then **Signing & Capabilities**. Under **Team**, choose your name.
+3. Click the blue **DRaft** line at the top of the file list, then **Signing & Capabilities**. If there is a button **Set Up Signing**, click it. Choose your name as the **Team**.
 4. Choose your iPhone at the top of the window and press **▶**.
 5. The first time, the iPhone wants two things: **Developer Mode** (Settings > Privacy & Security) and trust in your account (Settings > General > VPN & Device Management). Then press **▶** again.
 
