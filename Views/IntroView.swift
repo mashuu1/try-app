@@ -320,14 +320,40 @@ private struct NameQuestion: View {
     @FocusState private var typing: Bool
 
     var body: some View {
+        GeometryReader { room in
+            VStack(alignment: .leading, spacing: 0) {
+                // The keyboard of a small iPhone needs the room of the figure.
+                if room.size.height > 370 { figure }
+                question
+            }
+        }
+        .onAppear {
+            name = store.choices.name
+            typing = true
+        }
+        .onChange(of: name) { _, new in
+            if new.count > 40 { name = String(new.prefix(40)) }
+            store.choices.name = String(new.prefix(40)).trimmed
+        }
+        .onDisappear { reel.stop() }
+        .task {
+            reel.calm = calm
+            reel.play(await ShotMaker.shots(from: "Medium shot, static, she smiles and waves", shape: .horizontal), greeting: true)
+        }
+    }
+
+    private var figure: some View {
+        ReelView(reel: reel)
+            .overlay { GeometryReader { room in bubble(in: room.size) } }
+            .frame(maxWidth: .infinity, minHeight: 80, maxHeight: .infinity)
+            .framed()
+            .padding(.bottom, 24)
+            .accessibilityElement()
+            .accessibilityLabel("A stick figure waving at you")
+    }
+
+    private var question: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ReelView(reel: reel)
-                .overlay { GeometryReader { room in bubble(in: room.size) } }
-                .frame(maxWidth: .infinity, minHeight: 130, maxHeight: .infinity)
-                .framed()
-                .padding(.bottom, 24)
-                .accessibilityElement()
-                .accessibilityLabel("A stick figure waving at you")
             Text("What’s your name?").title()
             TextField("Your name", text: $name, prompt: Text("Your name").foregroundColor(Look.mute))
                 .allo(24, 750, round: 100)
@@ -351,19 +377,6 @@ private struct NameQuestion: View {
             WideButton(text: "Continue", action: next)
                 .disabled(name.trimmed.isEmpty)
                 .padding(.top, 16)
-        }
-        .onAppear {
-            name = store.choices.name
-            typing = true
-        }
-        .onChange(of: name) { _, new in
-            if new.count > 40 { name = String(new.prefix(40)) }
-            store.choices.name = String(new.prefix(40)).trimmed
-        }
-        .onDisappear { reel.stop() }
-        .task {
-            reel.calm = calm
-            reel.play(await ShotMaker.shots(from: "Medium shot, static, she smiles and waves", shape: .horizontal), greeting: true)
         }
     }
 

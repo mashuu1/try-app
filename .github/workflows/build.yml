@@ -21,11 +21,10 @@ jobs:
       - name: Create the Xcode project
         run: |
           mkdir -p out
-          brew install xcodegen || {
-            curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
-            unzip -q /tmp/xcodegen.zip -d /tmp
-            export PATH="/tmp/xcodegen/bin:$PATH"
-          }
+          # The finished program from its makers. Homebrew takes very long on the Intel Mac, so it is only the second choice.
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/xcodegen.zip -d /tmp || true
+          export PATH="/tmp/xcodegen/bin:$PATH"
+          xcodegen --version || brew install xcodegen
           xcodegen generate
       - name: Compile
         id: compile
@@ -46,12 +45,21 @@ jobs:
           echo "SIM=$ID" >> "$GITHUB_ENV"
           xcrun simctl boot "$ID" || true
           xcrun simctl bootstatus "$ID" -b
+          # Like a phone that was used before: no lesson about swiping over the letters
+          xcrun simctl spawn "$ID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
       - name: Test the rules and drawings
         run: |
           set -o pipefail
           xcodebuild test-without-building -project DRaft.xcodeproj -scheme DRaft -only-testing:DRaftTests \
             -destination "id=$SIM" -derivedDataPath build -resultBundlePath out/tests.xcresult \
             CODE_SIGNING_ALLOWED=NO | tee out/2-tests.txt | grep -E "error:|picture |speed: |Test Case|\*\*" || exit 1
+      - name: Measure the speed as on an iPhone
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          # Apps may not use JavaScriptCore's shortcuts (JIT), so the rules run without them there
+          TEST_RUNNER_JSC_useJIT=0 xcodebuild test-without-building -project DRaft.xcodeproj -scheme DRaft -only-testing:DRaftTests/EngineTests/testSpeed \
+            -destination "id=$SIM" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee out/2-tests-speed.txt | grep -E "speed: |\*\*"
       - name: Use every screen once
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: |
@@ -76,6 +84,59 @@ jobs:
           xcrun simctl ui "$SIM" appearance dark
           for screen in opening projects board shot describe settings; do shoot $screen $screen-dark 6; done
           for part in tests walk; do xcrun xcresulttool export attachments --path out/$part.xcresult --output-path out/$part-pictures || true; done
+      - name: Small pictures of the screens
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && matrix.mac == 'macos-26' }}
+        run: |
+          python3 -m venv /tmp/pictures && /tmp/pictures/bin/pip -q install pillow
+          /tmp/pictures/bin/python - <<'PY'
+          import base64, io, json, os, subprocess
+          from PIL import Image
+          found = {}
+          def look(part):
+              if isinstance(part, dict):
+                  file, name = part.get("exportedFileName"), part.get("suggestedHumanReadableName") or ""
+                  if file and name: found.setdefault(name.split("_")[0].rsplit(".", 1)[0], "out/walk-pictures/" + file)
+              for one in part.values() if isinstance(part, dict) else part if isinstance(part, list) else []: look(one)
+          try: look(json.load(open("out/walk-pictures/manifest.json")))
+          except Exception as problem: print("no pictures from the robot:", problem)
+          print(sorted(found))
+          # What the robot saw, or else the page as it opens
+          wanted = "1-opening/opening 2-welcome/welcome 3-name/name 4-role/role 5-shape/shape 6-projects/projects naming/naming describe/describe storyboard/board shot/shot shot-lower/ question/ settings/settings /board /board-dark /shot-dark /settings-dark suggestions/tips send/send".split()
+          have = []
+          for one in wanted:
+              robot, page = one.split("/")
+              file = found.get(robot) or f"out/screen-{page}.png"
+              if os.path.exists(file):
+                  small = f"/tmp/picture-{len(have)}.png"
+                  if subprocess.run(["sips", "-s", "format", "png", "--resampleWidth", "300", file, "--out", small], capture_output=True).returncode == 0: have.append((one, small))
+          def sheets(quality):
+              made = []
+              for start in range(0, len(have), 7):
+                  group = [Image.open(file).convert("RGB") for _, file in have[start:start + 7]]
+                  sheet = Image.new("RGB", (306 * len(group), max(p.height for p in group)), (90, 140, 200))
+                  for i, p in enumerate(group): sheet.paste(p, (306 * i, 0))
+                  data = io.BytesIO(); sheet.save(data, "AVIF", quality=quality, speed=2); made.append(data.getvalue())
+              return made
+          for quality in (55, 48, 42, 36, 30, 25, 20):
+              made = sheets(quality)
+              if sum(map(len, made)) < 112000: break
+          print(quality, [len(m) for m in made], have)
+          text = ".".join(base64.b64encode(m).decode() for m in made)
+          os.makedirs("/tmp/small", exist_ok=True)
+          for i in range(0, len(text), 3900): open(f"/tmp/small/{i // 3900:02d}.txt", "w").write(text[i:i + 3900])
+          PY
+      - name: Small pictures, part 1
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && matrix.mac == 'macos-26' }}
+        run: for f in /tmp/small/0?.txt; do [ -f "$f" ] && echo "::notice title=Small picture $(basename "$f" .txt)::$(cat "$f")"; done; true
+      - name: Small pictures, part 2
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && matrix.mac == 'macos-26' }}
+        run: for f in /tmp/small/1?.txt; do [ -f "$f" ] && echo "::notice title=Small picture $(basename "$f" .txt)::$(cat "$f")"; done; true
+      - name: Small pictures, part 3
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && matrix.mac == 'macos-26' }}
+        run: for f in /tmp/small/2?.txt; do [ -f "$f" ] && echo "::notice title=Small picture $(basename "$f" .txt)::$(cat "$f")"; done; true
+      - name: Small pictures, part 4
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && matrix.mac == 'macos-26' }}
+        run: for f in /tmp/small/3?.txt; do [ -f "$f" ] && echo "::notice title=Small picture $(basename "$f" .txt)::$(cat "$f")"; done; true
       - name: Build for iPhone
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: |

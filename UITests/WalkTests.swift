@@ -59,8 +59,9 @@ final class WalkTests: XCTestCase {
         name.tap()
         name.typeText("my")
         picture("3-name")
-        XCTAssertTrue(app.buttons["Continue"].isHittable, "“Continue” is behind the keyboard")
-        app.buttons["Continue"].tap()
+        let onward = app.buttons["Continue"]
+        XCTAssertTrue(onward.isHittable, "“Continue” can’t be tapped: \(onward.frame), keyboard \(app.keyboards.firstMatch.frame)")
+        onward.tap()
 
         let film = app.buttons.matching(NSPredicate(format: "label CONTAINS 'I film'")).firstMatch
         see(film, "The second question")
@@ -86,7 +87,7 @@ final class WalkTests: XCTestCase {
         picture("naming")
         field.typeText("My film\n")
 
-        let words = app.textViews["Shot description"].exists ? app.textViews["Shot description"] : app.textFields["Shot description"]
+        let words = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Shot description'")).firstMatch
         see(words, "The description field")
         words.tap()
         words.typeText("Wide shot, she walks in, pan right. Cut to a close-up, she cries")
@@ -111,6 +112,9 @@ final class WalkTests: XCTestCase {
         change.tap()
         change.typeText("slower\n")
         see(app.staticTexts["Changed: slower"], "The change")
+        app.swipeUp()
+        sleep(1)
+        picture("shot-lower")
         next.tap()
         see(app.staticTexts["Shot 2 of 2"], "The second shot")
         app.buttons["Delete this shot"].tap()

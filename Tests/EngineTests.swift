@@ -110,8 +110,8 @@ final class EngineTests: XCTestCase {
         let changed = try XCTUnwrap(slower)
         XCTAssertEqual(changed.id, shot.id)
         XCTAssertGreaterThan(changed.seconds, shot.seconds)
-        let nothing = await ShotMaker.change(shot, with: "banana", shape: .horizontal)
-        XCTAssertNil(nothing)
+        let nothing = await ShotMaker.change(shot, with: "blorp", shape: .horizontal)
+        XCTAssertNil(nothing, "A word that means nothing changes nothing")
     }
 
     func testOrderToShootIsReworded() {
@@ -223,11 +223,19 @@ final class EngineTests: XCTestCase {
 
     /// Sixty pictures a second leave 16 milliseconds for each.
     func testSpeed() async throws {
-        let shots = await ShotMaker.shots(from: "Wide shot, a crowd in the street at night, pan right", shape: .horizontal)
-        let plan = try XCTUnwrap(shots.first).plan
-        let start = Date()
-        for i in 0..<30 { _ = await Brain.pen.picture(Order(kind: .moving, plan: plan, width: 1102, height: 620, moment: Double(i) / 30, detail: 1.2)) }
-        print(String(format: "speed: %.1f ms for a picture of a crowd", Date().timeIntervalSince(start) / 30 * 1000))
+        // An iPhone runs the rules without the shortcuts that a Mac may take. The build tries it both ways.
+        let how = ProcessInfo.processInfo.environment["JSC_useJIT"] == "0" ? "without shortcuts" : "with shortcuts"
+        for (name, text) in [("one person", "Medium shot, push in, she walks"), ("a crowd", "Wide shot, a crowd in the street at night, pan right")] {
+            let shots = await ShotMaker.shots(from: text, shape: .horizontal)
+            let plan = try XCTUnwrap(shots.first).plan
+            func frame(_ i: Int) -> Order { Order(kind: .moving, plan: plan, width: 1102, height: 620, moment: Double(i) / 30, detail: 1.2) }
+            let begin = Date()
+            for i in 0..<30 { _ = await Brain.pen.numbers(frame(i)) }
+            let middle = Date()
+            for i in 0..<30 { _ = await Brain.pen.picture(frame(i)) }
+            let rules = middle.timeIntervalSince(begin) / 30 * 1000, all = Date().timeIntervalSince(middle) / 30 * 1000
+            print(String(format: "speed: %@, %@: %.1f ms for the rules, %.1f ms with the drawing", name, how, rules, all))
+        }
     }
 
     func testLettersAndIcons() throws {
