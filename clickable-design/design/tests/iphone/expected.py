@@ -1,4 +1,4 @@
-"""expected.py S : writes shot-visualizer-ios/Tests/expected.json, what the rules and the drawings must be on the iPhone.
+"""expected.py S : writes Tests/expected.json of the app, what the rules and the drawings must be on the iPhone.
 Readings and drawings come from the same rules here in a browser. The pictures are drawn by the browser from the numbers the iPhone gets, so the test finds mistakes in Engine/Sketch.swift."""
 from lib import *
 import random
@@ -30,5 +30,5 @@ return{reads,drawings,pictures,answers,changes,scenes,review:{text:'Wide shot, s
 U=json.load(open('design/tests/iphone/answers.json',encoding='utf-8'))
 JS=JS.replace('__L__',json.dumps(READ)).replace('__M__',json.dumps(L[5::9])).replace('__U__',json.dumps(U))
 r=edge.run('iphone-design.html',JS,LOAD+PLAY,wait=90000,fonts=['400 20px Allo','800 20px Allo'])
-out=json.dumps(r,ensure_ascii=False,separators=(',',':'));open('shot-visualizer-ios/Tests/expected.json','w',encoding='utf-8',newline='\n').write(out)
+out=json.dumps(r,ensure_ascii=False,separators=(',',':'));open(APP+'/Tests/expected.json','w',encoding='utf-8',newline='\n').write(out)
 print('expected.json',len(out),{k:len(v) for k,v in r.items()});print([ (p['kind'],p['text'][:50]) for p in r['pictures']]);print(r['review'])

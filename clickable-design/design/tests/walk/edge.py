@@ -1,10 +1,12 @@
-"""Runs code inside a page with a hidden Edge window that has its own empty profile. The user's browser is never touched."""
-import tempfile,os,subprocess,json,re,shutil,base64
-EDGE=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+"""Runs code inside a page with a hidden Edge or Chrome window that has its own empty profile. The user's browser is never touched."""
+import tempfile,os,subprocess,json,re,shutil,base64,pathlib
+PLACES=[r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+ '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',shutil.which('google-chrome'),shutil.which('chromium')]
+EDGE=next((p for p in PLACES if p and os.path.exists(p)),'msedge')
 def _go(page,extra,js,args,wait):
     src=open(page,encoding='utf-8').read();i=src.rindex('</script>')
     d=tempfile.mkdtemp();f=os.path.join(d,'p.html');open(f,'w',encoding='utf-8').write(src[:i]+'\n'+extra+js+src[i:])
-    try:return subprocess.run([EDGE,'--headless=new','--disable-gpu','--no-first-run','--hide-scrollbars','--disable-ipc-flooding-protection','--user-data-dir='+os.path.join(d,'u'),f'--virtual-time-budget={wait}',*args,'file:///'+f.replace('\\','/')],capture_output=True,timeout=110)
+    try:return subprocess.run([EDGE,'--headless=new','--disable-gpu','--no-first-run','--hide-scrollbars','--disable-ipc-flooding-protection','--user-data-dir='+os.path.join(d,'u'),f'--virtual-time-budget={wait}',*args,pathlib.Path(f).as_uri()],capture_output=True,timeout=110)
     finally:shutil.rmtree(d,ignore_errors=True)
 def run(page,js,extra='',wait=4000,fonts=()):
     """js is the body of a function; what it returns comes back as Python data. fonts: waits until these are loaded, for text on a canvas."""

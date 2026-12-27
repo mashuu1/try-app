@@ -8,7 +8,9 @@ def sentences():
             l=l.strip()
             if l and not l.startswith('#') and l not in seen:seen.add(l);out.append(l)
     return out
-RAFT=open('shot-visualizer-ios/Resources/raft.js',encoding='utf-8').read()
+# the app's folder: beside the design, or around it when the design is inside the app's repository
+APP='shot-visualizer-ios' if os.path.isdir('shot-visualizer-ios/Resources') else '..'
+RAFT=open(APP+'/Resources/raft.js',encoding='utf-8').read()
 # measures text like the app will, then loads the rules without letting them touch the page
 LOAD='const ruler=document.createElement("canvas").getContext("2d");window.textWidth=(t,w,s)=>{ruler.font=`${w} ${s}px Allo,"Segoe UI",sans-serif`;return ruler.measureText(t).width};\n'+RAFT.replace('</script','<\\/script')+'\n'
 # replays the numbers on a real canvas: the same steps as Engine/Sketch.swift
